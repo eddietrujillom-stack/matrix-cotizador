@@ -3,9 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Matrix Hidráulica - Cotizador Móvil</title>
+  <title>Cotizador</title>
   <!-- Tailwind CSS para diseño moderno mobile-first -->
   <script src="https://cdn.tailwindcss.com"></script>
+  <!-- jsPDF para generar archivo PDF compartible en WhatsApp -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <!-- Fuente Inter para máxima legibilidad -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -29,7 +31,7 @@
       overflow-x: hidden;
     }
 
-    /* Colores personalizados Matrix Hidráulica */
+    /* Colores de acento */
     .bg-mh-crimson { background-color: #D32F2F; }
     .hover\:bg-mh-crimson-dark:hover { background-color: #B71C1C; }
     .text-mh-crimson { color: #D32F2F; }
@@ -59,7 +61,7 @@
       border-radius: 4px;
     }
 
-    /* REGLAS ESTRICTAS DE IMPRESIÓN / PDF (EVITA RECORTE DE 5mm A LA DERECHA) */
+    /* REGLAS ESTRICTAS DE IMPRESIÓN / PDF */
     @page {
       size: letter portrait;
       margin: 8mm;
@@ -77,7 +79,6 @@
         print-color-adjust: exact !important;
       }
 
-      /* Ocultar toda la interfaz de la aplicación móvil */
       .no-print,
       #app-header,
       #app-nav,
@@ -88,7 +89,6 @@
         display: none !important;
       }
 
-      /* Mostrar únicamente el modal/área de impresión limpia a ancho completo */
       #preview-modal {
         position: static !important;
         inset: auto !important;
@@ -149,17 +149,11 @@
   <header id="app-header" class="bg-zinc-950 text-white sticky top-0 z-30 shadow-md border-b border-zinc-800">
     <div class="max-w-4xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
       <div class="flex items-center gap-3 min-w-0">
-        <!-- Logotipo circular dinámico (SVG predeterminado o imagen personalizada) -->
-        <div id="header-logo-container" class="w-11 h-11 rounded-full bg-zinc-900 border-2 border-[#D32F2F] flex items-center justify-center shrink-0 shadow-inner overflow-hidden relative">
-          <svg viewBox="0 0 64 64" class="w-9 h-9" aria-hidden="true">
-            <circle cx="32" cy="32" r="29" fill="none" stroke="#D32F2F" stroke-width="2" stroke-dasharray="4 2" />
-            <text x="32" y="37" text-anchor="middle" fill="#FFFFFF" font-family="Inter, sans-serif" font-weight="800" font-size="20" letter-spacing="-1">MH</text>
-            <path d="M18 44 H46" stroke="#D32F2F" stroke-width="2.5" stroke-linecap="round" />
-          </svg>
-        </div>
+        <!-- Logotipo dinámico (predeterminado neutro o imagen personalizada) -->
+        <div id="header-logo-container" class="w-11 h-11 rounded-full bg-zinc-900 border-2 border-[#D32F2F] flex items-center justify-center shrink-0 shadow-inner overflow-hidden relative"></div>
         <div class="truncate">
-          <h1 class="text-base sm:text-lg font-extrabold tracking-tight leading-tight text-white truncate">MATRIX HIDRÁULICA</h1>
-          <p class="text-xs text-zinc-400 truncate">Cotizador Móvil • Mérida, Yucatán</p>
+          <h1 id="header-brand-title" class="text-base sm:text-lg font-extrabold tracking-tight leading-tight text-white truncate">Cotizador</h1>
+          <p id="header-brand-subtitle" class="text-xs text-zinc-400 truncate"></p>
         </div>
       </div>
 
@@ -206,12 +200,12 @@
       <div class="bg-white rounded-2xl p-4 shadow-sm border border-zinc-200">
         <div class="flex items-center justify-between mb-3">
           <h2 class="text-xs font-bold uppercase tracking-wider text-zinc-500">1. Datos del Folio</h2>
-          <span class="text-xs font-bold px-2.5 py-1 rounded-full bg-red-50 text-[#D32F2F] border border-red-200">MXN ($)</span>
+          <span id="badge-moneda" class="text-xs font-bold px-2.5 py-1 rounded-full bg-red-50 text-[#D32F2F] border border-red-200">MXN ($)</span>
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div>
             <label class="block text-xs font-semibold text-zinc-600 mb-1">Folio</label>
-            <input type="text" id="cot-folio" class="w-full rounded-xl border border-zinc-300 px-3 py-2.5 text-sm font-bold text-[#D32F2F] focus:outline-none focus:border-[#D32F2F]" placeholder="MH-2026-001" />
+            <input type="text" id="cot-folio" class="w-full rounded-xl border border-zinc-300 px-3 py-2.5 text-sm font-bold text-[#D32F2F] focus:outline-none focus:border-[#D32F2F]" placeholder="COT-2026-001" />
           </div>
           <div>
             <label class="block text-xs font-semibold text-zinc-600 mb-1">Fecha</label>
@@ -242,14 +236,13 @@
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div class="sm:col-span-2 relative">
-            <label class="block text-xs font-semibold text-zinc-600 mb-1">Empresa / Razón Social * <span class="text-[11px] font-normal text-zinc-400">(escribe para buscar guardados)</span></label>
-            <input type="text" id="cli-empresa" autocomplete="off" onfocus="mostrarSugerenciasCliente(this.value)" oninput="mostrarSugerenciasCliente(this.value)" onblur="ocultarSugerenciasClienteConRetraso()" class="w-full rounded-xl border border-zinc-300 px-3 py-2.5 text-sm focus:outline-none focus:border-[#D32F2F]" placeholder="Ej. Constructora Peninsular S.A. de C.V." />
-            <!-- Desplegable de autocompletado seleccionable en móvil y PC -->
+            <label class="block text-xs font-semibold text-zinc-600 mb-1">Empresa / Cliente * <span class="text-[11px] font-normal text-zinc-400">(escribe para buscar guardados)</span></label>
+            <input type="text" id="cli-empresa" autocomplete="off" onfocus="mostrarSugerenciasCliente(this.value)" oninput="mostrarSugerenciasCliente(this.value)" onblur="ocultarSugerenciasClienteConRetraso()" class="w-full rounded-xl border border-zinc-300 px-3 py-2.5 text-sm focus:outline-none focus:border-[#D32F2F]" placeholder="Nombre del cliente o empresa" />
             <div id="sugerencias-cliente" class="hidden absolute left-0 right-0 top-full mt-1 bg-white border border-zinc-300 rounded-xl shadow-2xl z-50 max-h-60 overflow-y-auto divide-y divide-zinc-100"></div>
           </div>
           <div>
             <label class="block text-xs font-semibold text-zinc-600 mb-1">Contacto / Puesto</label>
-            <input type="text" id="cli-contacto" class="w-full rounded-xl border border-zinc-300 px-3 py-2.5 text-sm focus:outline-none focus:border-[#D32F2F]" placeholder="Ej. Ing. Carlos Pérez - Compras" />
+            <input type="text" id="cli-contacto" class="w-full rounded-xl border border-zinc-300 px-3 py-2.5 text-sm focus:outline-none focus:border-[#D32F2F]" placeholder="Nombre de contacto" />
           </div>
           <div>
             <label class="block text-xs font-semibold text-zinc-600 mb-1">Teléfono / WhatsApp</label>
@@ -257,11 +250,11 @@
           </div>
           <div>
             <label class="block text-xs font-semibold text-zinc-600 mb-1">Correo electrónico</label>
-            <input type="email" id="cli-correo" class="w-full rounded-xl border border-zinc-300 px-3 py-2.5 text-sm focus:outline-none focus:border-[#D32F2F]" placeholder="compras@empresa.com" />
+            <input type="email" id="cli-correo" class="w-full rounded-xl border border-zinc-300 px-3 py-2.5 text-sm focus:outline-none focus:border-[#D32F2F]" placeholder="correo@cliente.com" />
           </div>
           <div>
-            <label class="block text-xs font-semibold text-zinc-600 mb-1">Dirección / Obra</label>
-            <input type="text" id="cli-direccion" class="w-full rounded-xl border border-zinc-300 px-3 py-2.5 text-sm focus:outline-none focus:border-[#D32F2F]" placeholder="Ej. Periférico Norte, Mérida, Yuc." />
+            <label class="block text-xs font-semibold text-zinc-600 mb-1">Dirección / Ubicación</label>
+            <input type="text" id="cli-direccion" class="w-full rounded-xl border border-zinc-300 px-3 py-2.5 text-sm focus:outline-none focus:border-[#D32F2F]" placeholder="Dirección o lugar de entrega" />
           </div>
         </div>
       </div>
@@ -282,10 +275,7 @@
           </div>
         </div>
 
-        <!-- Lista de partidas -->
-        <div id="lista-partidas" class="space-y-3">
-          <!-- Se renderiza dinámicamente -->
-        </div>
+        <div id="lista-partidas" class="space-y-3"></div>
 
         <div id="partidas-vacio" class="text-center py-8 px-4 border-2 border-dashed border-zinc-200 rounded-xl text-zinc-400 text-sm">
           <i class="ph ph-package text-3xl mb-1 block"></i>
@@ -298,7 +288,6 @@
         <h2 class="text-xs font-bold uppercase tracking-wider text-zinc-500">4. Totales, Impuestos y Anticipo</h2>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <!-- Switch IVA -->
           <div class="p-3 rounded-xl border border-zinc-200 bg-zinc-50 flex items-center justify-between">
             <div>
               <p class="text-sm font-semibold text-zinc-800">Incluir IVA (16%)</p>
@@ -310,7 +299,6 @@
             </label>
           </div>
 
-          <!-- Switch Anticipo -->
           <div class="p-3 rounded-xl border border-zinc-200 bg-zinc-50 space-y-2">
             <div class="flex items-center justify-between">
               <div>
@@ -329,7 +317,6 @@
           </div>
         </div>
 
-        <!-- Resumen Numérico -->
         <div class="bg-zinc-950 text-white rounded-xl p-4 space-y-2">
           <div class="flex justify-between text-sm text-zinc-300">
             <span>Subtotal:</span>
@@ -340,7 +327,7 @@
             <span id="lbl-iva" class="font-semibold">$0.00</span>
           </div>
           <div class="border-t border-zinc-800 pt-2 flex justify-between items-center">
-            <span class="text-base font-bold">TOTAL MXN:</span>
+            <span class="text-base font-bold">TOTAL:</span>
             <span id="lbl-total" class="text-xl font-extrabold text-[#ff5252]">$0.00</span>
           </div>
           <div id="row-anticipo" class="hidden border-t border-zinc-800 pt-2 mt-2 space-y-1 text-xs sm:text-sm">
@@ -349,7 +336,7 @@
               <span id="lbl-anticipo-monto">$0.00</span>
             </div>
             <div class="flex justify-between text-zinc-400">
-              <span>Saldo contra entrega / término:</span>
+              <span>Saldo restante:</span>
               <span id="lbl-saldo-monto">$0.00</span>
             </div>
           </div>
@@ -361,16 +348,14 @@
         <h2 class="text-xs font-bold uppercase tracking-wider text-zinc-500">5. Condiciones y Datos Bancarios</h2>
         <div>
           <label class="block text-xs font-semibold text-zinc-600 mb-1">Notas / Condiciones Comerciales</label>
-          <textarea id="cot-notas" rows="3" class="w-full rounded-xl border border-zinc-300 px-3 py-2 text-sm focus:outline-none focus:border-[#D32F2F]">• Precios expresados en Moneda Nacional (MXN).
-• Tiempo de entrega: Inmediato / sujeto a disponibilidad de material.
-• Garantía contra defectos de fabricación e instalación.</textarea>
+          <textarea id="cot-notas" rows="3" class="w-full rounded-xl border border-zinc-300 px-3 py-2 text-sm focus:outline-none focus:border-[#D32F2F]" placeholder="Vigencia, tiempos de entrega, garantía, forma de pago..."></textarea>
         </div>
 
         <label class="flex items-start gap-3 p-3 rounded-xl border border-zinc-200 bg-zinc-50 cursor-pointer">
           <input type="checkbox" id="cot-incluir-banco" checked class="mt-0.5 w-4 h-4 accent-[#D32F2F] rounded" />
           <div class="text-xs sm:text-sm">
-            <span class="font-semibold text-zinc-800 block">Incluir datos bancarios para transferencia / depósito en el PDF</span>
-            <span class="text-zinc-500 text-xs">Mostrará la cuenta Banamex y CLABE de José Martínez Carrillo configurada en Ajustes.</span>
+            <span class="font-semibold text-zinc-800 block">Incluir datos bancarios para transferencia / depósito</span>
+            <span class="text-zinc-500 text-xs">Muestra los datos bancarios configurados en Ajustes cuando estén capturados.</span>
           </div>
         </label>
       </div>
@@ -384,16 +369,20 @@
           </button>
           <button type="button" onclick="abrirVistaPreviaPDF()" class="w-full py-3.5 px-4 rounded-xl bg-mh-crimson hover:bg-mh-crimson-dark active:scale-[0.99] text-white font-bold text-sm flex items-center justify-center gap-2 shadow-lg">
             <i class="ph-bold ph-file-pdf text-lg"></i>
-            <span>Vista previa / Generar PDF</span>
+            <span>Vista previa / Imprimir PDF</span>
           </button>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-          <button type="button" onclick="enviarPorWhatsApp()" class="w-full py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-bold text-sm flex items-center justify-center gap-2 shadow">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          <button type="button" onclick="enviarPorWhatsApp()" class="w-full py-3 px-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-bold text-sm flex items-center justify-center gap-2 shadow">
             <i class="ph-bold ph-whatsapp-logo text-lg"></i>
-            <span>Enviar por WhatsApp</span>
+            <span>Texto rápido WA</span>
           </button>
-          <button type="button" onclick="enviarPorCorreo()" class="w-full py-3 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white font-bold text-sm flex items-center justify-center gap-2 shadow">
+          <button type="button" onclick="compartirPDFWhatsApp()" class="w-full py-3 px-3.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 active:scale-[0.99] text-white font-bold text-sm flex items-center justify-center gap-2 shadow">
+            <i class="ph-bold ph-share-network text-lg"></i>
+            <span>Compartir PDF</span>
+          </button>
+          <button type="button" onclick="enviarPorCorreo()" class="w-full py-3 px-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white font-bold text-sm flex items-center justify-center gap-2 shadow">
             <i class="ph-bold ph-envelope-simple text-lg"></i>
             <span>Enviar por Correo</span>
           </button>
@@ -425,7 +414,7 @@
           </div>
           <button type="button" onclick="abrirModalProductoCatalogo()" class="bg-mh-crimson hover:bg-mh-crimson-dark text-white text-xs font-bold px-3.5 py-2.5 rounded-xl flex items-center gap-1.5">
             <i class="ph-bold ph-plus"></i>
-            <span>Nuevo Producto/Servicio</span>
+            <span>Nuevo Concepto</span>
           </button>
         </div>
 
@@ -460,13 +449,11 @@
 
       <!-- Logotipo de la Empresa Personalizable -->
       <div class="bg-white rounded-2xl p-4 shadow-sm border border-zinc-200 space-y-3">
-        <h2 class="text-sm font-bold uppercase tracking-wider text-zinc-500">Logotipo de la Empresa</h2>
+        <h2 class="text-sm font-bold uppercase tracking-wider text-zinc-500">Logotipo</h2>
         <div class="flex flex-col sm:flex-row items-center gap-4">
-          <div id="ajustes-logo-preview" class="w-20 h-20 rounded-full bg-zinc-950 border-2 border-[#D32F2F] flex items-center justify-center shrink-0 overflow-hidden shadow">
-            <!-- Vista previa dinámica del logo -->
-          </div>
+          <div id="ajustes-logo-preview" class="w-20 h-20 rounded-full bg-zinc-950 border-2 border-[#D32F2F] flex items-center justify-center shrink-0 overflow-hidden shadow"></div>
           <div class="flex-1 text-center sm:text-left space-y-2">
-            <p class="text-xs text-zinc-500">Sube una imagen (PNG, JPG o SVG) para mostrarla en el encabezado de la app y en tus cotizaciones PDF. Se incluye automáticamente en tus respaldos <code class="text-zinc-700">.json</code>.</p>
+            <p class="text-xs text-zinc-500">Sube una imagen (PNG, JPG, WEBP o SVG) para mostrarla en el encabezado y en tus cotizaciones PDF. Se incluye en tus respaldos <code class="text-zinc-700">.json</code>.</p>
             <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2">
               <label class="px-3.5 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer shadow-sm">
                 <i class="ph-bold ph-image"></i>
@@ -475,14 +462,14 @@
               </label>
               <button type="button" onclick="restaurarLogoPredeterminado()" class="px-3.5 py-2 rounded-xl bg-zinc-100 hover:bg-zinc-200 text-zinc-700 border border-zinc-300 text-xs font-semibold flex items-center gap-1.5">
                 <i class="ph-bold ph-arrow-counter-clockwise"></i>
-                <span>Restaurar predeterminado</span>
+                <span>Quitar / Reiniciar logo</span>
               </button>
             </div>
           </div>
         </div>
       </div>
 
-      <!-- Respaldo y Restauración (Drive / WhatsApp) -->
+      <!-- Respaldo y Restauración -->
       <div class="bg-zinc-950 text-white rounded-2xl p-4 shadow-md border border-zinc-800 space-y-3">
         <div class="flex items-start gap-3">
           <div class="w-10 h-10 rounded-xl bg-mh-crimson/20 border border-[#D32F2F] flex items-center justify-center shrink-0 text-[#ff5252]">
@@ -490,7 +477,7 @@
           </div>
           <div>
             <h2 class="text-base font-bold">Respaldo y Restauración de Base de Datos</h2>
-            <p class="text-xs text-zinc-400">Guarda tus clientes, catálogo e historial en Google Drive o WhatsApp en formato <code class="text-zinc-200">.json</code> para no perder información.</p>
+            <p class="text-xs text-zinc-400">Guarda o restaura configuración, clientes, catálogo e historial en formato <code class="text-zinc-200">.json</code>.</p>
           </div>
         </div>
 
@@ -508,64 +495,76 @@
         </div>
       </div>
 
-      <!-- Datos de la Empresa -->
+      <!-- Datos del Negocio -->
       <div class="bg-white rounded-2xl p-4 shadow-sm border border-zinc-200 space-y-3">
-        <h2 class="text-sm font-bold uppercase tracking-wider text-zinc-500">Datos del Negocio (Encabezado PDF)</h2>
+        <h2 class="text-sm font-bold uppercase tracking-wider text-zinc-500">Datos del Negocio (Dinámicos)</h2>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label class="block text-xs font-semibold text-zinc-600 mb-1">Nombre Comercial</label>
-            <input type="text" id="cfg-empresa" class="w-full rounded-xl border border-zinc-300 px-3 py-2 text-sm" />
+            <input type="text" id="cfg-empresa" placeholder="Nombre del negocio o marca" class="w-full rounded-xl border border-zinc-300 px-3 py-2 text-sm" />
           </div>
           <div>
-            <label class="block text-xs font-semibold text-zinc-600 mb-1">Representante / Cargo</label>
-            <input type="text" id="cfg-representante" class="w-full rounded-xl border border-zinc-300 px-3 py-2 text-sm" />
+            <label class="block text-xs font-semibold text-zinc-600 mb-1">Subtítulo / Ciudad o Eslogan</label>
+            <input type="text" id="cfg-subtitulo" placeholder="Ej. Cotizador • Ciudad" class="w-full rounded-xl border border-zinc-300 px-3 py-2 text-sm" />
           </div>
           <div>
-            <label class="block text-xs font-semibold text-zinc-600 mb-1">RFC</label>
-            <input type="text" id="cfg-rfc" class="w-full rounded-xl border border-zinc-300 px-3 py-2 text-sm uppercase" />
+            <label class="block text-xs font-semibold text-zinc-600 mb-1">Responsable / Cargo</label>
+            <input type="text" id="cfg-representante" placeholder="Nombre y cargo para firma" class="w-full rounded-xl border border-zinc-300 px-3 py-2 text-sm" />
           </div>
           <div>
-            <label class="block text-xs font-semibold text-zinc-600 mb-1">Teléfono / WhatsApp Negocio</label>
-            <input type="tel" id="cfg-telefono" placeholder="Ej. 999 000 0000" class="w-full rounded-xl border border-zinc-300 px-3 py-2 text-sm" />
+            <label class="block text-xs font-semibold text-zinc-600 mb-1">RFC / Identificación fiscal</label>
+            <input type="text" id="cfg-rfc" placeholder="Opcional" class="w-full rounded-xl border border-zinc-300 px-3 py-2 text-sm uppercase" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-zinc-600 mb-1">Teléfono / WhatsApp</label>
+            <input type="tel" id="cfg-telefono" placeholder="Opcional" class="w-full rounded-xl border border-zinc-300 px-3 py-2 text-sm" />
           </div>
           <div>
             <label class="block text-xs font-semibold text-zinc-600 mb-1">Correo electrónico</label>
-            <input type="email" id="cfg-correo" placeholder="ventas@matrixhidraulica.com" class="w-full rounded-xl border border-zinc-300 px-3 py-2 text-sm" />
+            <input type="email" id="cfg-correo" placeholder="Opcional" class="w-full rounded-xl border border-zinc-300 px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-zinc-600 mb-1">Prefijo de Folio</label>
+            <input type="text" id="cfg-prefijo-folio" placeholder="Ej. COT" class="w-full rounded-xl border border-zinc-300 px-3 py-2 text-sm uppercase" />
           </div>
           <div>
             <label class="block text-xs font-semibold text-zinc-600 mb-1">Consecutivo de Folio Siguiente</label>
             <input type="number" id="cfg-consecutivo" min="1" class="w-full rounded-xl border border-zinc-300 px-3 py-2 text-sm font-bold" />
           </div>
           <div class="sm:col-span-2">
-            <label class="block text-xs font-semibold text-zinc-600 mb-1">Dirección Fiscal / Taller</label>
-            <input type="text" id="cfg-direccion" class="w-full rounded-xl border border-zinc-300 px-3 py-2 text-sm" />
+            <label class="block text-xs font-semibold text-zinc-600 mb-1">Dirección / Ubicación</label>
+            <input type="text" id="cfg-direccion" placeholder="Opcional" class="w-full rounded-xl border border-zinc-300 px-3 py-2 text-sm" />
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-semibold text-zinc-600 mb-1">Condiciones Comerciales Predeterminadas</label>
+            <textarea id="cfg-notas-default" rows="3" placeholder="Notas o condiciones por defecto al crear cotizaciones" class="w-full rounded-xl border border-zinc-300 px-3 py-2 text-sm"></textarea>
           </div>
         </div>
       </div>
 
-      <!-- Datos Bancarios Precargados -->
+      <!-- Datos Bancarios -->
       <div class="bg-white rounded-2xl p-4 shadow-sm border border-zinc-200 space-y-3">
         <h2 class="text-sm font-bold uppercase tracking-wider text-zinc-500">Datos Bancarios para Depósito / Transferencia</h2>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label class="block text-xs font-semibold text-zinc-600 mb-1">Banco</label>
-            <input type="text" id="cfg-banco" class="w-full rounded-xl border border-zinc-300 px-3 py-2 text-sm" />
+            <input type="text" id="cfg-banco" placeholder="Opcional" class="w-full rounded-xl border border-zinc-300 px-3 py-2 text-sm" />
           </div>
           <div>
             <label class="block text-xs font-semibold text-zinc-600 mb-1">Titular de la Cuenta</label>
-            <input type="text" id="cfg-titular" class="w-full rounded-xl border border-zinc-300 px-3 py-2 text-sm" />
+            <input type="text" id="cfg-titular" placeholder="Opcional" class="w-full rounded-xl border border-zinc-300 px-3 py-2 text-sm" />
           </div>
           <div>
-            <label class="block text-xs font-semibold text-zinc-600 mb-1">Número de Cuenta de Cheques</label>
-            <input type="text" id="cfg-cuenta" class="w-full rounded-xl border border-zinc-300 px-3 py-2 text-sm font-mono" />
+            <label class="block text-xs font-semibold text-zinc-600 mb-1">Número de Cuenta</label>
+            <input type="text" id="cfg-cuenta" placeholder="Opcional" class="w-full rounded-xl border border-zinc-300 px-3 py-2 text-sm font-mono" />
           </div>
           <div>
-            <label class="block text-xs font-semibold text-zinc-600 mb-1">CLABE Interbancaria (18 dígitos)</label>
-            <input type="text" id="cfg-clabe" class="w-full rounded-xl border border-zinc-300 px-3 py-2 text-sm font-mono" />
+            <label class="block text-xs font-semibold text-zinc-600 mb-1">CLABE Interbancaria / Referencia</label>
+            <input type="text" id="cfg-clabe" placeholder="Opcional" class="w-full rounded-xl border border-zinc-300 px-3 py-2 text-sm font-mono" />
           </div>
           <div>
             <label class="block text-xs font-semibold text-zinc-600 mb-1">Sucursal</label>
-            <input type="text" id="cfg-sucursal" class="w-full rounded-xl border border-zinc-300 px-3 py-2 text-sm font-mono" />
+            <input type="text" id="cfg-sucursal" placeholder="Opcional" class="w-full rounded-xl border border-zinc-300 px-3 py-2 text-sm font-mono" />
           </div>
         </div>
 
@@ -582,7 +581,6 @@
 
   <!-- ==================== MODAL DE VISTA PREVIA E IMPRESIÓN PDF ==================== -->
   <div id="preview-modal" class="hidden fixed inset-0 z-50 bg-zinc-950/90 overflow-y-auto">
-    <!-- Barra superior de acciones del PDF (oculta al imprimir) -->
     <div id="preview-toolbar" class="no-print sticky top-0 z-10 bg-zinc-900 border-b border-zinc-800 px-3 sm:px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-white">
       <div class="flex items-center gap-2">
         <button type="button" onclick="cerrarVistaPreviaPDF()" class="px-3 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs sm:text-sm font-semibold flex items-center gap-1">
@@ -595,7 +593,11 @@
       <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
         <button type="button" onclick="enviarPorWhatsApp()" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold flex items-center gap-1.5 shadow">
           <i class="ph-bold ph-whatsapp-logo text-base"></i>
-          <span>WhatsApp</span>
+          <span>Texto WA</span>
+        </button>
+        <button type="button" onclick="compartirPDFWhatsApp()" class="px-3 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-white text-xs sm:text-sm font-bold flex items-center gap-1.5 shadow border border-zinc-700">
+          <i class="ph-bold ph-share-network text-base"></i>
+          <span>Compartir PDF</span>
         </button>
         <button type="button" onclick="enviarPorCorreo()" class="px-3 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-bold flex items-center gap-1.5 shadow">
           <i class="ph-bold ph-envelope-simple text-base"></i>
@@ -608,12 +610,9 @@
       </div>
     </div>
 
-    <!-- Contenedor de la Hoja Carta -->
     <div class="max-w-4xl mx-auto p-2 sm:p-6">
       <div class="letter-preview-wrapper">
-        <div id="print-area" class="letter-sheet">
-          <!-- El contenido formal de la cotización se inyecta aquí -->
-        </div>
+        <div id="print-area" class="letter-sheet"></div>
       </div>
       <p class="no-print text-center text-xs text-zinc-400 mt-3 pb-6">
         Consejo: En la ventana de impresión selecciona <strong>"Guardar como PDF"</strong> y tamaño de papel <strong>"Carta (Letter)"</strong>.
@@ -621,7 +620,7 @@
     </div>
   </div>
 
-  <!-- ==================== MODALES AUXILIARES (CATÁLOGO / CLIENTES) ==================== -->
+  <!-- ==================== MODALES AUXILIARES ==================== -->
   <div id="modal-backdrop" class="hidden fixed inset-0 z-40 bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
     <div id="modal-box" class="bg-white w-full sm:max-w-lg rounded-t-2xl sm:rounded-2xl max-h-[88vh] flex flex-col shadow-2xl overflow-hidden">
       <div class="px-4 py-3 bg-zinc-950 text-white flex items-center justify-between">
@@ -637,39 +636,32 @@
   <!-- NOTIFICACIONES FLOTANTES (TOAST) -->
   <div id="toast-container" class="no-print fixed bottom-4 left-1/2 -translate-x-1/2 z-50 flex flex-col items-center gap-2 pointer-events-none w-[92%] max-w-md"></div>
 
-  <!-- LÓGICA DE LA APLICACIÓN -->
   <script>
     // =========================================================================
-    // 1. ESTADO GLOBAL Y DATOS POR DEFECTO (MATRIX HIDRÁULICA)
+    // 1. ESTADO GLOBAL Y PLANTILLA LIMPIA SIN DATOS FIJOS
     // =========================================================================
-    const STORAGE_KEY = 'matrix_hidraulica_app_v2';
+    const STORAGE_KEY = 'cotizador_dinamico_app_v3';
 
     const DEFAULT_SETTINGS = {
-      empresa: 'MATRIX HIDRÁULICA',
-      representante: 'José Martínez Carrillo — Director Operativo',
-      rfc: 'MACJ710808652',
+      empresa: '',
+      subtitulo: '',
+      representante: '',
+      rfc: '',
       telefono: '',
       correo: '',
-      direccion: 'C. 64-I por 101 y 103 #571-A, Col. Melitón Salazar, C.P. 97269, Mérida, Yucatán',
-      banco: 'Banamex',
-      titular: 'José Martínez Carrillo',
-      cuenta: '74489545',
-      clabe: '002910744800095452',
-      sucursal: '7448',
+      direccion: '',
+      notasDefault: '',
+      banco: '',
+      titular: '',
+      cuenta: '',
+      clabe: '',
+      sucursal: '',
+      prefijoFolio: 'COT',
       consecutivo: 1,
       logoDataUrl: ''
     };
 
-    const DEFAULT_CATALOGO = [
-      { id: 'cat-1', nombre: 'Manguera hidráulica alta presión 2 mallas (1/2") por metro', unidad: 'Mto', precio: 380.00, categoria: 'Mangueras' },
-      { id: 'cat-2', nombre: 'Manguera hidráulica 4 espirales extrema presión (3/4") por metro', unidad: 'Mto', precio: 690.00, categoria: 'Mangueras' },
-      { id: 'cat-3', nombre: 'Conexión hidráulica recta JIC / NPT prensada', unidad: 'Pza', precio: 165.00, categoria: 'Conexiones' },
-      { id: 'cat-4', nombre: 'Conexión hidráulica codo 90° alta presión', unidad: 'Pza', precio: 220.00, categoria: 'Conexiones' },
-      { id: 'cat-5', nombre: 'Servicio de prensado y ensamblaje de manguera hidráulica', unidad: 'Serv', precio: 150.00, categoria: 'Servicios' },
-      { id: 'cat-6', nombre: 'Mantenimiento preventivo y revisión de sistema hidráulico', unidad: 'Serv', precio: 1850.00, categoria: 'Mantenimiento' },
-      { id: 'cat-7', nombre: 'Reparación y sellado de cilindro / pistón hidráulico', unidad: 'Serv', precio: 3200.00, categoria: 'Reparación' },
-      { id: 'cat-8', nombre: 'Aceite hidráulico ISO 68 cubeta 19 litros', unidad: 'Pza', precio: 1450.00, categoria: 'Insumos' }
-    ];
+    const DEFAULT_CATALOGO = [];
 
     let appState = {
       settings: { ...DEFAULT_SETTINGS },
@@ -678,7 +670,6 @@
       historial: []
     };
 
-    // Partidas activas de la cotización en curso
     let partidasActuales = [];
 
     // =========================================================================
@@ -686,7 +677,7 @@
     // =========================================================================
     window.addEventListener('DOMContentLoaded', () => {
       cargarEstadoLocal();
-      actualizarVistasLogo();
+      aplicarBrandingDinamico();
       inicializarFormularioCotizacion();
       cargarInputsAjustes();
       renderPartidas();
@@ -695,29 +686,51 @@
       renderClientesTab();
     });
 
+    function obtenerNombreNegocio() {
+      return (appState.settings.empresa || '').trim() || 'Cotizador';
+    }
+
+    function obtenerInicialesLogo() {
+      const words = obtenerNombreNegocio().split(/\s+/).filter(Boolean);
+      if (words.length >= 2) {
+        return (words[0][0] + words[1][0]).toUpperCase();
+      }
+      return (words[0] || 'CT').slice(0, 2).toUpperCase();
+    }
+
     function obtenerHTMLContenidoLogo(tamanoSvgClass = 'w-9 h-9') {
       const custom = appState.settings.logoDataUrl;
       if (custom) {
-        return `<img src="${custom}" alt="Logo Matrix Hidráulica" class="w-full h-full object-cover" />`;
+        return `<img src="${custom}" alt="Logo" class="w-full h-full object-cover" />`;
       }
+      const initials = escaparHTML(obtenerInicialesLogo());
       return `
         <svg viewBox="0 0 64 64" class="${tamanoSvgClass}" aria-hidden="true">
           <circle cx="32" cy="32" r="29" fill="none" stroke="#D32F2F" stroke-width="2" stroke-dasharray="4 2" />
-          <text x="32" y="37" text-anchor="middle" fill="#FFFFFF" font-family="Inter, sans-serif" font-weight="800" font-size="20" letter-spacing="-1">MH</text>
-          <path d="M18 44 H46" stroke="#D32F2F" stroke-width="2.5" stroke-linecap="round" />
+          <text x="32" y="38" text-anchor="middle" fill="#FFFFFF" font-family="Inter, sans-serif" font-weight="800" font-size="18" letter-spacing="-0.5">${initials}</text>
         </svg>
       `;
     }
 
-    function actualizarVistasLogo() {
+    function aplicarBrandingDinamico() {
+      const nombre = obtenerNombreNegocio();
+      document.title = nombre;
+
+      const titleEl = document.getElementById('header-brand-title');
+      if (titleEl) titleEl.textContent = nombre;
+
+      const subtitulo = (appState.settings.subtitulo || '').trim();
+      const subEl = document.getElementById('header-brand-subtitle');
+      if (subEl) {
+        subEl.textContent = subtitulo;
+        subEl.classList.toggle('hidden', !subtitulo);
+      }
+
       const headerLogo = document.getElementById('header-logo-container');
-      if (headerLogo) {
-        headerLogo.innerHTML = obtenerHTMLContenidoLogo('w-9 h-9');
-      }
+      if (headerLogo) headerLogo.innerHTML = obtenerHTMLContenidoLogo('w-9 h-9');
+
       const ajustesLogo = document.getElementById('ajustes-logo-preview');
-      if (ajustesLogo) {
-        ajustesLogo.innerHTML = obtenerHTMLContenidoLogo('w-16 h-16');
-      }
+      if (ajustesLogo) ajustesLogo.innerHTML = obtenerHTMLContenidoLogo('w-16 h-16');
     }
 
     function procesarSubidaLogo(event) {
@@ -728,7 +741,6 @@
       reader.onload = (e) => {
         const img = new Image();
         img.onload = () => {
-          // Redimensionar y optimizar en canvas circular/cuadrado de máx 240px para no saturar localStorage
           const maxDim = 240;
           let width = img.width;
           let height = img.height;
@@ -748,14 +760,13 @@
           const ctx = canvas.getContext('2d');
           ctx.drawImage(img, 0, 0, width, height);
 
-          // Mantener transparencia si es PNG/SVG o comprimir ligeramente
           const dataUrl = file.type === 'image/jpeg'
             ? canvas.toDataURL('image/jpeg', 0.88)
             : canvas.toDataURL('image/png');
 
           appState.settings.logoDataUrl = dataUrl;
           guardarEstadoLocal();
-          actualizarVistasLogo();
+          aplicarBrandingDinamico();
           mostrarToast('Logotipo actualizado correctamente');
         };
         img.onerror = () => {
@@ -770,8 +781,8 @@
     function restaurarLogoPredeterminado() {
       appState.settings.logoDataUrl = '';
       guardarEstadoLocal();
-      actualizarVistasLogo();
-      mostrarToast('Logotipo predeterminado restaurado', 'info');
+      aplicarBrandingDinamico();
+      mostrarToast('Logotipo reiniciado', 'info');
     }
 
     function cargarEstadoLocal() {
@@ -800,7 +811,8 @@
     function formatearFolio(numero) {
       const year = new Date().getFullYear();
       const padded = String(numero || 1).padStart(3, '0');
-      return `MH-${year}-${padded}`;
+      const prefijo = (appState.settings.prefijoFolio || '').trim().toUpperCase();
+      return prefijo ? `${prefijo}-${year}-${padded}` : `${year}-${padded}`;
     }
 
     function obtenerFechaHoyISO() {
@@ -872,6 +884,7 @@
       document.getElementById('cot-folio').value = formatearFolio(appState.settings.consecutivo);
       document.getElementById('cot-fecha').value = obtenerFechaHoyISO();
       document.getElementById('cot-vigencia').value = '30 días';
+      document.getElementById('cot-notas').value = appState.settings.notasDefault || '';
       recalcularTotales();
     }
 
@@ -892,10 +905,7 @@
       document.getElementById('cot-anticipo-pct').value = 50;
       toggleAnticipoInput();
 
-      document.getElementById('cot-notas').value =
-        '• Precios expresados en Moneda Nacional (MXN).\n' +
-        '• Tiempo de entrega: Inmediato / sujeto a disponibilidad de material.\n' +
-        '• Garantía contra defectos de fabricación e instalación.';
+      document.getElementById('cot-notas').value = appState.settings.notasDefault || '';
       document.getElementById('cot-incluir-banco').checked = true;
 
       renderPartidas();
@@ -973,7 +983,7 @@
             <div class="flex items-start justify-between gap-2 relative">
               <span class="text-xs font-extrabold text-zinc-400 pt-1">#${idx + 1}</span>
               <div class="flex-1 relative">
-                <textarea rows="2" onfocus="mostrarSugerenciasPartida(${idx}, this.value)" oninput="actualizarPartida(${idx}, 'descripcion', this.value); mostrarSugerenciasPartida(${idx}, this.value)" onblur="ocultarSugerenciasPartidaConRetraso(${idx})" placeholder="Descripción del producto o servicio (escribe para buscar en catálogo)..." class="w-full rounded-lg border border-zinc-300 bg-white px-2.5 py-1.5 text-sm focus:outline-none focus:border-[#D32F2F]">${escaparHTML(item.descripcion)}</textarea>
+                <textarea rows="2" onfocus="mostrarSugerenciasPartida(${idx}, this.value)" oninput="actualizarPartida(${idx}, 'descripcion', this.value); mostrarSugerenciasPartida(${idx}, this.value)" onblur="ocultarSugerenciasPartidaConRetraso(${idx})" placeholder="Descripción del concepto (escribe para buscar en catálogo)..." class="w-full rounded-lg border border-zinc-300 bg-white px-2.5 py-1.5 text-sm focus:outline-none focus:border-[#D32F2F]">${escaparHTML(item.descripcion)}</textarea>
                 <div id="sugerencias-partida-${idx}" class="hidden absolute left-0 right-0 top-full mt-1 bg-white border border-zinc-300 rounded-xl shadow-2xl z-50 max-h-52 overflow-y-auto divide-y divide-zinc-100"></div>
               </div>
               <button type="button" onclick="eliminarPartida(${idx})" title="Eliminar partida" class="p-2 text-zinc-400 hover:text-red-600 rounded-lg hover:bg-red-50">
@@ -1075,7 +1085,7 @@
     }
 
     // =========================================================================
-    // 4B. AUTOCOMPLETADO SELECCIONABLE EN MÓVIL Y PC (CLIENTES Y CATÁLOGO)
+    // 4B. AUTOCOMPLETADO SELECCIONABLE EN MÓVIL Y PC
     // =========================================================================
     let timerBlurCliente = null;
     const timersBlurPartida = {};
@@ -1216,7 +1226,6 @@
         appState.historial[idxExistente] = cot;
       } else {
         appState.historial.unshift(cot);
-        // Incrementar consecutivo si coincide con el actual
         const folioEsperado = formatearFolio(appState.settings.consecutivo);
         if (cot.folio === folioEsperado) {
           appState.settings.consecutivo = (Number(appState.settings.consecutivo) || 1) + 1;
@@ -1291,7 +1300,7 @@
               <span class="text-xs font-extrabold px-2 py-0.5 rounded bg-red-100 text-[#D32F2F]">${escaparHTML(item.folio)}</span>
               <span class="text-xs text-zinc-500">${escaparHTML(item.fecha)}</span>
             </div>
-            <p class="text-sm font-bold text-zinc-900">${escaparHTML(item.cliente?.empresa || 'Cliente Mostrador / Sin Empresa')}</p>
+            <p class="text-sm font-bold text-zinc-900">${escaparHTML(item.cliente?.empresa || 'Cliente General')}</p>
             <p class="text-xs text-zinc-500">${item.partidas?.length || 0} partida(s) • Total: <strong class="text-zinc-800">${formatearMoneda(item.totales?.total || 0)}</strong></p>
           </div>
           <div class="flex items-center gap-2 self-end sm:self-center">
@@ -1307,8 +1316,19 @@
     }
 
     // =========================================================================
-    // 6. GENERACIÓN DE VISTA PREVIA Y PDF TAMAÑO CARTA (SIN RECORTES)
+    // 6. GENERACIÓN DE VISTA PREVIA, PDF IMPRESIBLE Y ARCHIVO PDF PARA WHATSAPP
     // =========================================================================
+    function tieneDatosBancariosConfigurados() {
+      const cfg = appState.settings;
+      return Boolean(
+        (cfg.banco || '').trim() ||
+        (cfg.titular || '').trim() ||
+        (cfg.cuenta || '').trim() ||
+        (cfg.clabe || '').trim() ||
+        (cfg.sucursal || '').trim()
+      );
+    }
+
     function abrirVistaPreviaPDF() {
       if (partidasActuales.length === 0) {
         mostrarToast('Agrega al menos una partida para generar el PDF.', 'error');
@@ -1318,6 +1338,7 @@
       const cot = recopilarDatosCotizacion();
       const cfg = appState.settings;
       const calc = cot.totales;
+      const nombreNegocio = obtenerNombreNegocio();
 
       const filasHTML = cot.partidas.map((p, index) => {
         const importe = (Number(p.cantidad) || 0) * (Number(p.precio) || 0);
@@ -1333,17 +1354,18 @@
         `;
       }).join('');
 
-      const bloqueBancoHTML = cot.incluirBanco ? `
+      const mostrarBanco = cot.incluirBanco && tieneDatosBancariosConfigurados();
+      const bloqueBancoHTML = mostrarBanco ? `
         <div class="avoid-break mt-4 p-3 rounded-lg border border-zinc-300 bg-zinc-50 text-[11px] leading-relaxed">
           <p class="font-extrabold text-zinc-900 uppercase tracking-wide mb-1 text-xs border-b border-zinc-200 pb-1">
             Datos Bancarios para Transferencia / Depósito
           </p>
           <div class="grid grid-cols-2 gap-x-4 gap-y-0.5 text-zinc-700">
-            <div><strong>Banco:</strong> ${escaparHTML(cfg.banco)}</div>
-            <div><strong>Sucursal:</strong> ${escaparHTML(cfg.sucursal)}</div>
-            <div class="col-span-2"><strong>Titular:</strong> ${escaparHTML(cfg.titular)}</div>
-            <div><strong>Cuenta Cheques:</strong> ${escaparHTML(cfg.cuenta)}</div>
-            <div><strong>CLABE:</strong> ${escaparHTML(cfg.clabe)}</div>
+            ${cfg.banco ? `<div><strong>Banco:</strong> ${escaparHTML(cfg.banco)}</div>` : ''}
+            ${cfg.sucursal ? `<div><strong>Sucursal:</strong> ${escaparHTML(cfg.sucursal)}</div>` : ''}
+            ${cfg.titular ? `<div class="col-span-2"><strong>Titular:</strong> ${escaparHTML(cfg.titular)}</div>` : ''}
+            ${cfg.cuenta ? `<div><strong>Cuenta:</strong> ${escaparHTML(cfg.cuenta)}</div>` : ''}
+            ${cfg.clabe ? `<div><strong>CLABE / Ref.:</strong> ${escaparHTML(cfg.clabe)}</div>` : ''}
           </div>
         </div>
       ` : '';
@@ -1367,17 +1389,21 @@
         cfg.correo ? `Email: ${escaparHTML(cfg.correo)}` : ''
       ].filter(Boolean).join(' • ');
 
+      const firmaNombre = (cfg.titular || cfg.representante || nombreNegocio).trim();
+      const firmaCargo = (cfg.representante && cfg.titular && cfg.representante !== cfg.titular)
+        ? `${cfg.representante} • ${nombreNegocio}`
+        : nombreNegocio;
+
       document.getElementById('print-area').innerHTML = `
-        <!-- ENCABEZADO FORMAL -->
         <div class="flex items-start justify-between gap-3 pb-3 border-b-2 border-[#D32F2F]">
           <div class="flex items-center gap-3 min-w-0">
             <div class="w-14 h-14 rounded-full bg-zinc-950 border-2 border-[#D32F2F] flex items-center justify-center shrink-0 overflow-hidden">
               ${obtenerHTMLContenidoLogo('w-11 h-11')}
             </div>
             <div class="min-w-0">
-              <h1 class="text-lg font-extrabold tracking-tight text-zinc-950 leading-tight">${escaparHTML(cfg.empresa)}</h1>
-              <p class="text-xs font-semibold text-[#D32F2F]">${escaparHTML(cfg.representante)}</p>
-              <p class="text-[11px] text-zinc-600 mt-0.5">${escaparHTML(cfg.direccion)}</p>
+              <h1 class="text-lg font-extrabold tracking-tight text-zinc-950 leading-tight">${escaparHTML(nombreNegocio)}</h1>
+              ${cfg.subtitulo ? `<p class="text-xs font-semibold text-[#D32F2F]">${escaparHTML(cfg.subtitulo)}</p>` : ''}
+              ${cfg.direccion ? `<p class="text-[11px] text-zinc-600 mt-0.5">${escaparHTML(cfg.direccion)}</p>` : ''}
               ${contactoNegocio ? `<p class="text-[11px] text-zinc-600">${contactoNegocio}</p>` : ''}
             </div>
           </div>
@@ -1390,7 +1416,6 @@
           </div>
         </div>
 
-        <!-- DATOS DEL CLIENTE -->
         <div class="mt-3 p-3 rounded-lg bg-zinc-50 border border-zinc-200 text-xs">
           <p class="text-[10px] font-extrabold uppercase tracking-wider text-zinc-500 mb-1">Preparado para:</p>
           <div class="grid grid-cols-2 gap-x-4 gap-y-1">
@@ -1398,11 +1423,10 @@
             ${cot.cliente.contacto ? `<div><span class="text-zinc-500">Atención:</span> ${escaparHTML(cot.cliente.contacto)}</div>` : ''}
             ${cot.cliente.telefono ? `<div><span class="text-zinc-500">Tel/WA:</span> ${escaparHTML(cot.cliente.telefono)}</div>` : ''}
             ${cot.cliente.correo ? `<div><span class="text-zinc-500">Correo:</span> ${escaparHTML(cot.cliente.correo)}</div>` : ''}
-            ${cot.cliente.direccion ? `<div class="col-span-2"><span class="text-zinc-500">Ubicación/Obra:</span> ${escaparHTML(cot.cliente.direccion)}</div>` : ''}
+            ${cot.cliente.direccion ? `<div class="col-span-2"><span class="text-zinc-500">Ubicación:</span> ${escaparHTML(cot.cliente.direccion)}</div>` : ''}
           </div>
         </div>
 
-        <!-- TABLA DE PARTIDAS (CON ANCHOS FIJOS EN % PARA EVITAR DESBORDE) -->
         <div class="mt-4">
           <table class="w-full border-collapse">
             <colgroup>
@@ -1429,13 +1453,14 @@
           </table>
         </div>
 
-        <!-- TOTALES Y CONDICIONES -->
         <div class="avoid-break mt-4 grid grid-cols-12 gap-4 items-start">
           <div class="col-span-7 text-[11px] text-zinc-700 space-y-2">
-            <div>
-              <p class="font-bold text-zinc-900 uppercase text-[10px] tracking-wider mb-0.5">Condiciones Comerciales:</p>
-              <div class="whitespace-pre-line text-zinc-600 leading-snug">${escaparHTML(cot.notas)}</div>
-            </div>
+            ${cot.notas && cot.notas.trim() ? `
+              <div>
+                <p class="font-bold text-zinc-900 uppercase text-[10px] tracking-wider mb-0.5">Condiciones Comerciales:</p>
+                <div class="whitespace-pre-line text-zinc-600 leading-snug">${escaparHTML(cot.notas)}</div>
+              </div>
+            ` : ''}
             ${bloqueBancoHTML}
           </div>
 
@@ -1456,21 +1481,20 @@
               </div>
             `}
             <div class="border-t-2 border-zinc-900 pt-1.5 flex justify-between items-center text-sm font-extrabold text-zinc-950">
-              <span>TOTAL MXN:</span>
+              <span>TOTAL:</span>
               <span class="text-[#D32F2F]">${formatearMoneda(calc.total)}</span>
             </div>
             ${bloqueAnticipoHTML}
           </div>
         </div>
 
-        <!-- FIRMA AL PIE -->
         <div class="avoid-break mt-8 pt-4 flex justify-between items-end text-[11px] text-zinc-500">
           <div>
             <p>Quedamos a sus órdenes para cualquier aclaración o pedido.</p>
           </div>
           <div class="text-center w-56">
-            <div class="border-t border-zinc-400 pt-1 font-bold text-zinc-800">${escaparHTML(cfg.titular)}</div>
-            <div class="text-[10px] text-zinc-500">Director Operativo • ${escaparHTML(cfg.empresa)}</div>
+            <div class="border-t border-zinc-400 pt-1 font-bold text-zinc-800">${escaparHTML(firmaNombre)}</div>
+            <div class="text-[10px] text-zinc-500">${escaparHTML(firmaCargo)}</div>
           </div>
         </div>
       `;
@@ -1482,21 +1506,20 @@
       document.getElementById('preview-modal').classList.add('hidden');
     }
 
-    function imprimirDocumentoPDF() {
-      const folioRaw = document.getElementById('cot-folio').value.trim() || 'MH-2026-001';
-      const empresaRaw = document.getElementById('cli-empresa').value.trim() || 'Cliente';
-
-      // Sanitizar folio y empresa para sugerir nombre limpio de archivo PDF
-      const folioLimpio = folioRaw.replace(/[^a-zA-Z0-9-]/g, '_');
-      const empresaLimpia = empresaRaw
+    function obtenerNombreArchivoPDF(cot) {
+      const folioLimpio = (cot.folio || 'COTIZACION').replace(/[^a-zA-Z0-9-]/g, '_');
+      const empresaLimpia = (cot.cliente?.empresa || 'Cliente')
         .normalize('NFD')
         .replace(/[\u0300-\u036f]/g, '')
         .replace(/[^a-zA-Z0-9]+/g, '_')
         .replace(/^_+|_+$/g, '') || 'Cliente';
+      return `Cotizacion_${folioLimpio}_${empresaLimpia}.pdf`;
+    }
 
+    function imprimirDocumentoPDF() {
+      const cot = recopilarDatosCotizacion();
       const tituloOriginal = document.title;
-      const nombreArchivoSugerido = `Cotizacion_${folioLimpio}_${empresaLimpia}`;
-      document.title = nombreArchivoSugerido;
+      document.title = obtenerNombreArchivoPDF(cot).replace(/\.pdf$/i, '');
 
       const restaurarTitulo = () => {
         document.title = tituloOriginal;
@@ -1508,28 +1531,208 @@
       setTimeout(restaurarTitulo, 1500);
     }
 
+    function generarArchivoPDFFile() {
+      const cot = recopilarDatosCotizacion();
+      const cfg = appState.settings;
+      const calc = cot.totales;
+      const nombreNegocio = obtenerNombreNegocio();
+      const filename = obtenerNombreArchivoPDF(cot);
+
+      const jsPDFClass = window.jspdf?.jsPDF;
+      if (!jsPDFClass) return null;
+
+      const doc = new jsPDFClass({ unit: 'pt', format: 'letter' });
+      const marginX = 42;
+      let y = 48;
+
+      if (cfg.logoDataUrl) {
+        try {
+          doc.addImage(cfg.logoDataUrl, 'PNG', marginX, y - 8, 38, 38);
+          doc.setFont('helvetica', 'bold');
+          doc.setFontSize(14);
+          doc.text(nombreNegocio, marginX + 46, y + 6);
+          if (cfg.subtitulo) {
+            doc.setFont('helvetica', 'normal');
+            doc.setFontSize(9);
+            doc.text(cfg.subtitulo, marginX + 46, y + 20);
+          }
+        } catch {
+          doc.setFont('helvetica', 'bold');
+          doc.setFontSize(14);
+          doc.text(nombreNegocio, marginX, y + 6);
+        }
+      } else {
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(14);
+        doc.text(nombreNegocio, marginX, y + 6);
+        if (cfg.subtitulo) {
+          doc.setFont('helvetica', 'normal');
+          doc.setFontSize(9);
+          doc.text(cfg.subtitulo, marginX, y + 20);
+        }
+      }
+
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(10);
+      doc.text(`Folio: ${cot.folio}`, 570, y, { align: 'right' });
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(9);
+      doc.text(`Fecha: ${cot.fecha}`, 570, y + 13, { align: 'right' });
+      doc.text(`Vigencia: ${cot.vigencia}`, 570, y + 26, { align: 'right' });
+
+      y += 42;
+      doc.setDrawColor(211, 47, 47);
+      doc.setLineWidth(1.5);
+      doc.line(marginX, y, 570, y);
+
+      y += 18;
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(10);
+      doc.text(`Cliente: ${cot.cliente.empresa || 'Cliente General'}`, marginX, y);
+      y += 13;
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(9);
+      if (cot.cliente.contacto) { doc.text(`Atención: ${cot.cliente.contacto}`, marginX, y); y += 12; }
+      if (cot.cliente.telefono) { doc.text(`Tel/WA: ${cot.cliente.telefono}`, marginX, y); y += 12; }
+      if (cot.cliente.direccion) { doc.text(`Ubicación: ${cot.cliente.direccion}`, marginX, y); y += 12; }
+
+      y += 10;
+      doc.setFont('helvetica', 'bold');
+      doc.text('Descripción', marginX, y);
+      doc.text('Cant.', 380, y, { align: 'right' });
+      doc.text('P. Unit.', 470, y, { align: 'right' });
+      doc.text('Importe', 570, y, { align: 'right' });
+      y += 6;
+      doc.setDrawColor(180);
+      doc.setLineWidth(0.8);
+      doc.line(marginX, y, 570, y);
+      y += 14;
+
+      doc.setFont('helvetica', 'normal');
+      cot.partidas.forEach((p, i) => {
+        if (y > 680) { doc.addPage(); y = 48; }
+        const imp = (Number(p.cantidad) || 0) * (Number(p.precio) || 0);
+        const desc = `${i + 1}. ${p.descripcion || 'Concepto'}`;
+        const lines = doc.splitTextToSize(desc, 315);
+        doc.text(lines, marginX, y);
+        doc.text(`${p.cantidad} ${p.unidad}`, 380, y, { align: 'right' });
+        doc.text(formatearMoneda(p.precio), 470, y, { align: 'right' });
+        doc.text(formatearMoneda(imp), 570, y, { align: 'right' });
+        y += Math.max(16, lines.length * 12);
+      });
+
+      y += 8;
+      doc.line(360, y, 570, y);
+      y += 14;
+      doc.text('Subtotal:', 450, y, { align: 'right' });
+      doc.text(formatearMoneda(calc.subtotal), 570, y, { align: 'right' });
+      y += 14;
+
+      if (calc.incluirIva) {
+        doc.text('IVA (16%):', 450, y, { align: 'right' });
+        doc.text(formatearMoneda(calc.iva), 570, y, { align: 'right' });
+        y += 14;
+      }
+
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(11);
+      doc.text('TOTAL:', 450, y, { align: 'right' });
+      doc.text(formatearMoneda(calc.total), 570, y, { align: 'right' });
+      y += 16;
+
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(9);
+      if (calc.incluirAnticipo) {
+        doc.text(`Anticipo (${calc.pctAnticipo}%): ${formatearMoneda(calc.montoAnticipo)}`, 570, y, { align: 'right' });
+        y += 13;
+        doc.text(`Saldo restante: ${formatearMoneda(calc.saldoRestante)}`, 570, y, { align: 'right' });
+        y += 16;
+      }
+
+      if (cot.notas && cot.notas.trim()) {
+        const notaLines = doc.splitTextToSize(`Notas: ${cot.notas.trim()}`, 528);
+        doc.text(notaLines, marginX, y);
+        y += notaLines.length * 12 + 10;
+      }
+
+      if (cot.incluirBanco && tieneDatosBancariosConfigurados()) {
+        const bancoPartes = [
+          cfg.banco ? `Banco: ${cfg.banco}` : '',
+          cfg.titular ? `Titular: ${cfg.titular}` : '',
+          cfg.cuenta ? `Cuenta: ${cfg.cuenta}` : '',
+          cfg.clabe ? `CLABE/Ref: ${cfg.clabe}` : '',
+          cfg.sucursal ? `Sucursal: ${cfg.sucursal}` : ''
+        ].filter(Boolean).join(' | ');
+        const bankLines = doc.splitTextToSize(`Datos bancarios: ${bancoPartes}`, 528);
+        doc.text(bankLines, marginX, y);
+      }
+
+      const blob = doc.output('blob');
+      return new File([blob], filename, { type: 'application/pdf' });
+    }
+
+    async function compartirPDFWhatsApp() {
+      if (partidasActuales.length === 0) {
+        mostrarToast('Agrega al menos una partida antes de compartir el PDF.', 'error');
+        return;
+      }
+
+      const pdfFile = generarArchivoPDFFile();
+      const cot = recopilarDatosCotizacion();
+      const resumenCorto = `Cotización ${cot.folio} - ${obtenerNombreNegocio()} (${formatearMoneda(cot.totales.total)})`;
+
+      if (pdfFile && navigator.canShare && navigator.canShare({ files: [pdfFile] })) {
+        try {
+          await navigator.share({
+            files: [pdfFile],
+            title: pdfFile.name,
+            text: resumenCorto
+          });
+          mostrarToast('Menú listo para enviar el PDF por WhatsApp');
+          return;
+        } catch (err) {
+          if (err && err.name === 'AbortError') return;
+        }
+      }
+
+      if (pdfFile) {
+        const url = URL.createObjectURL(pdfFile);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = pdfFile.name;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1200);
+        mostrarToast(`PDF descargado (${pdfFile.name}) para adjuntarlo en WhatsApp`, 'info');
+      } else {
+        imprimirDocumentoPDF();
+      }
+    }
+
     // =========================================================================
-    // 6B. ENVÍO POR WHATSAPP Y CORREO ELECTRÓNICO
+    // 6B. TEXTO RÁPIDO POR WHATSAPP Y CORREO ELECTRÓNICO
     // =========================================================================
     function construirTextoCotizacion(formatoWhatsApp = true) {
       const cot = recopilarDatosCotizacion();
       const cfg = appState.settings;
       const calc = cot.totales;
+      const nombreNegocio = obtenerNombreNegocio();
       const b = (txt) => (formatoWhatsApp ? `*${txt}*` : txt);
 
       const lineas = [];
-      lineas.push(`🔴 ${b(cfg.empresa.toUpperCase())}`);
+      lineas.push(`${b(nombreNegocio.toUpperCase())}`);
       lineas.push(`${b('COTIZACIÓN:')} ${cot.folio}`);
-      lineas.push(`📅 ${b('Fecha:')} ${cot.fecha} | ${b('Vigencia:')} ${cot.vigencia}`);
+      lineas.push(`${b('Fecha:')} ${cot.fecha} | ${b('Vigencia:')} ${cot.vigencia}`);
       lineas.push('');
 
-      lineas.push(`🏢 ${b('CLIENTE:')}`);
-      lineas.push(`• Empresa: ${cot.cliente.empresa || 'Cliente General'}`);
+      lineas.push(`${b('CLIENTE:')}`);
+      lineas.push(`• Cliente: ${cot.cliente.empresa || 'Cliente General'}`);
       if (cot.cliente.contacto) lineas.push(`• Atención: ${cot.cliente.contacto}`);
-      if (cot.cliente.direccion) lineas.push(`• Obra/Dir.: ${cot.cliente.direccion}`);
+      if (cot.cliente.direccion) lineas.push(`• Ubicación: ${cot.cliente.direccion}`);
       lineas.push('');
 
-      lineas.push(`📋 ${b('DETALLE DE PARTIDAS:')}`);
+      lineas.push(`${b('DETALLE:')}`);
       cot.partidas.forEach((p, i) => {
         const imp = (Number(p.cantidad) || 0) * (Number(p.precio) || 0);
         lineas.push(`${i + 1}. ${b(p.descripcion || 'Concepto')}`);
@@ -1537,12 +1740,12 @@
       });
       lineas.push('');
 
-      lineas.push(`💰 ${b('RESUMEN DE IMPORTES:')}`);
+      lineas.push(`${b('RESUMEN:')}`);
       lineas.push(`• Subtotal: ${formatearMoneda(calc.subtotal)}`);
       if (calc.incluirIva) {
         lineas.push(`• IVA (16%): ${formatearMoneda(calc.iva)}`);
       }
-      lineas.push(`• ${b('TOTAL MXN: ' + formatearMoneda(calc.total))}`);
+      lineas.push(`• ${b('TOTAL: ' + formatearMoneda(calc.total))}`);
 
       if (calc.incluirAnticipo) {
         lineas.push(`• ${b(`Anticipo (${calc.pctAnticipo}%):`)} ${formatearMoneda(calc.montoAnticipo)}`);
@@ -1551,23 +1754,24 @@
       lineas.push('');
 
       if (cot.notas && cot.notas.trim()) {
-        lineas.push(`📌 ${b('CONDICIONES:')}`);
+        lineas.push(`${b('CONDICIONES:')}`);
         lineas.push(cot.notas.trim());
         lineas.push('');
       }
 
-      if (cot.incluirBanco) {
-        lineas.push(`🏦 ${b('DATOS BANCARIOS PARA DEPÓSITO / TRANSFERENCIA:')}`);
-        lineas.push(`• Banco: ${b(cfg.banco)}`);
-        lineas.push(`• Titular: ${cfg.titular}`);
-        lineas.push(`• Cuenta: ${b(cfg.cuenta)}`);
-        lineas.push(`• CLABE: ${b(cfg.clabe)}`);
-        lineas.push(`• Sucursal: ${cfg.sucursal}`);
+      if (cot.incluirBanco && tieneDatosBancariosConfigurados()) {
+        lineas.push(`${b('DATOS BANCARIOS:')}`);
+        if (cfg.banco) lineas.push(`• Banco: ${b(cfg.banco)}`);
+        if (cfg.titular) lineas.push(`• Titular: ${cfg.titular}`);
+        if (cfg.cuenta) lineas.push(`• Cuenta: ${b(cfg.cuenta)}`);
+        if (cfg.clabe) lineas.push(`• CLABE / Ref.: ${b(cfg.clabe)}`);
+        if (cfg.sucursal) lineas.push(`• Sucursal: ${cfg.sucursal}`);
         lineas.push('');
       }
 
+      const firma = (cfg.titular || cfg.representante || nombreNegocio).trim();
       lineas.push(`Atentamente,`);
-      lineas.push(`${b(cfg.titular)} — Director Operativo`);
+      lineas.push(`${b(firma)}`);
       if (cfg.telefono) lineas.push(`Tel/WA: ${cfg.telefono}`);
       if (cfg.correo) lineas.push(`Correo: ${cfg.correo}`);
 
@@ -1602,16 +1806,16 @@
         return;
       }
 
-      const folio = document.getElementById('cot-folio').value.trim() || 'MH-2026-001';
+      const folio = document.getElementById('cot-folio').value.trim() || formatearFolio(appState.settings.consecutivo);
       const empresaCliente = document.getElementById('cli-empresa').value.trim() || 'Cliente';
       const correoDestino = document.getElementById('cli-correo').value.trim();
 
-      const asunto = `Cotización ${folio} - Matrix Hidráulica - ${empresaCliente}`;
+      const asunto = `Cotización ${folio} - ${obtenerNombreNegocio()} - ${empresaCliente}`;
       const cuerpo = construirTextoCotizacion(false);
 
       const mailtoUrl = `mailto:${encodeURIComponent(correoDestino)}?subject=${encodeURIComponent(asunto)}&body=${encodeURIComponent(cuerpo)}`;
       window.location.href = mailtoUrl;
-      mostrarToast('Abriendo correo... Recuerda adjuntar el PDF guardado.', 'info');
+      mostrarToast('Abriendo correo...', 'info');
     }
 
     // =========================================================================
@@ -1627,10 +1831,9 @@
       document.getElementById('modal-backdrop').classList.add('hidden');
     }
 
-    // Selector de catálogo desde Cotizar
     function abrirModalCatalogoCotizar() {
       const html = `
-        <input type="text" id="filtro-modal-cat" oninput="filtrarModalCatalogo()" placeholder="Buscar manguera, conexión, servicio..." class="w-full rounded-xl border border-zinc-300 px-3 py-2 text-sm focus:outline-none focus:border-[#D32F2F]" />
+        <input type="text" id="filtro-modal-cat" oninput="filtrarModalCatalogo()" placeholder="Buscar producto o servicio..." class="w-full rounded-xl border border-zinc-300 px-3 py-2 text-sm focus:outline-none focus:border-[#D32F2F]" />
         <div id="contenedor-modal-cat" class="space-y-2 max-h-80 overflow-y-auto pt-1"></div>
       `;
       abrirModal('Agregar del Catálogo', html);
@@ -1645,7 +1848,7 @@
       );
 
       if (items.length === 0) {
-        cont.innerHTML = `<p class="text-center text-xs text-zinc-400 py-6">No se encontraron productos.</p>`;
+        cont.innerHTML = `<p class="text-center text-xs text-zinc-400 py-6">No hay conceptos disponibles en el catálogo.</p>`;
         return;
       }
 
@@ -1663,7 +1866,6 @@
       `).join('');
     }
 
-    // Gestión de Catálogo en pestaña Catálogo
     function renderCatalogoTab() {
       const lista = document.getElementById('lista-catalogo-tab');
       const q = (document.getElementById('buscar-catalogo-tab')?.value || '').toLowerCase().trim();
@@ -1701,12 +1903,12 @@
         <div class="space-y-3">
           <div>
             <label class="block text-xs font-semibold text-zinc-600 mb-1">Descripción del Producto / Servicio *</label>
-            <input type="text" id="prod-nombre" value="${escaparHTML(prod?.nombre || '')}" class="w-full rounded-xl border border-zinc-300 px-3 py-2 text-sm" placeholder="Ej. Manguera hidráulica 1/2 pulgada" />
+            <input type="text" id="prod-nombre" value="${escaparHTML(prod?.nombre || '')}" class="w-full rounded-xl border border-zinc-300 px-3 py-2 text-sm" placeholder="Nombre o descripción" />
           </div>
           <div class="grid grid-cols-2 gap-3">
             <div>
               <label class="block text-xs font-semibold text-zinc-600 mb-1">Categoría</label>
-              <input type="text" id="prod-categoria" value="${escaparHTML(prod?.categoria || 'Mangueras')}" class="w-full rounded-xl border border-zinc-300 px-3 py-2 text-sm" />
+              <input type="text" id="prod-categoria" value="${escaparHTML(prod?.categoria || 'General')}" class="w-full rounded-xl border border-zinc-300 px-3 py-2 text-sm" />
             </div>
             <div>
               <label class="block text-xs font-semibold text-zinc-600 mb-1">Unidad</label>
@@ -1718,7 +1920,7 @@
             </div>
           </div>
           <div>
-            <label class="block text-xs font-semibold text-zinc-600 mb-1">Precio Unitario Base ($ MXN)</label>
+            <label class="block text-xs font-semibold text-zinc-600 mb-1">Precio Unitario Base</label>
             <input type="number" step="any" id="prod-precio" value="${prod?.precio ?? 0}" class="w-full rounded-xl border border-zinc-300 px-3 py-2 text-sm font-bold" />
           </div>
           <button type="button" onclick="guardarProductoCatalogo('${id || ''}')" class="w-full py-3 rounded-xl bg-mh-crimson text-white font-bold text-sm">
@@ -1760,7 +1962,6 @@
       mostrarToast('Concepto eliminado del catálogo', 'info');
     }
 
-    // Gestión de Clientes
     function guardarClienteRapido() {
       const empresa = document.getElementById('cli-empresa').value.trim();
       const contacto = document.getElementById('cli-contacto').value.trim();
@@ -1861,7 +2062,7 @@
       const html = `
         <div class="space-y-3">
           <div>
-            <label class="block text-xs font-semibold text-zinc-600 mb-1">Empresa / Razón Social *</label>
+            <label class="block text-xs font-semibold text-zinc-600 mb-1">Empresa / Cliente *</label>
             <input type="text" id="m-cli-empresa" class="w-full rounded-xl border border-zinc-300 px-3 py-2 text-sm" />
           </div>
           <div>
@@ -1879,7 +2080,7 @@
             </div>
           </div>
           <div>
-            <label class="block text-xs font-semibold text-zinc-600 mb-1">Dirección / Obra</label>
+            <label class="block text-xs font-semibold text-zinc-600 mb-1">Dirección / Ubicación</label>
             <input type="text" id="m-cli-dir" class="w-full rounded-xl border border-zinc-300 px-3 py-2 text-sm" />
           </div>
           <button type="button" onclick="guardarClienteDesdeModal()" class="w-full py-3 rounded-xl bg-mh-crimson text-white font-bold text-sm">
@@ -1918,17 +2119,20 @@
     }
 
     // =========================================================================
-    // 8. AJUSTES Y RESPALDO / RESTAURACIÓN (DRIVE / WHATSAPP)
+    // 8. AJUSTES Y RESPALDO / RESTAURACIÓN
     // =========================================================================
     function cargarInputsAjustes() {
       const s = appState.settings;
       document.getElementById('cfg-empresa').value = s.empresa || '';
+      document.getElementById('cfg-subtitulo').value = s.subtitulo || '';
       document.getElementById('cfg-representante').value = s.representante || '';
       document.getElementById('cfg-rfc').value = s.rfc || '';
       document.getElementById('cfg-telefono').value = s.telefono || '';
       document.getElementById('cfg-correo').value = s.correo || '';
+      document.getElementById('cfg-prefijo-folio').value = s.prefijoFolio ?? 'COT';
       document.getElementById('cfg-consecutivo').value = s.consecutivo || 1;
       document.getElementById('cfg-direccion').value = s.direccion || '';
+      document.getElementById('cfg-notas-default').value = s.notasDefault || '';
       document.getElementById('cfg-banco').value = s.banco || '';
       document.getElementById('cfg-titular').value = s.titular || '';
       document.getElementById('cfg-cuenta').value = s.cuenta || '';
@@ -1937,66 +2141,78 @@
     }
 
     function guardarAjustes() {
+      const prefijoPrevio = formatearFolio(appState.settings.consecutivo);
+      const folioActualInput = document.getElementById('cot-folio').value.trim();
+
       appState.settings = {
         ...appState.settings,
-        empresa: document.getElementById('cfg-empresa').value.trim() || DEFAULT_SETTINGS.empresa,
+        empresa: document.getElementById('cfg-empresa').value.trim(),
+        subtitulo: document.getElementById('cfg-subtitulo').value.trim(),
         representante: document.getElementById('cfg-representante').value.trim(),
         rfc: document.getElementById('cfg-rfc').value.trim().toUpperCase(),
         telefono: document.getElementById('cfg-telefono').value.trim(),
         correo: document.getElementById('cfg-correo').value.trim(),
+        prefijoFolio: document.getElementById('cfg-prefijo-folio').value.trim().toUpperCase(),
         consecutivo: parseInt(document.getElementById('cfg-consecutivo').value, 10) || 1,
         direccion: document.getElementById('cfg-direccion').value.trim(),
+        notasDefault: document.getElementById('cfg-notas-default').value,
         banco: document.getElementById('cfg-banco').value.trim(),
         titular: document.getElementById('cfg-titular').value.trim(),
         cuenta: document.getElementById('cfg-cuenta').value.trim(),
         clabe: document.getElementById('cfg-clabe').value.trim(),
         sucursal: document.getElementById('cfg-sucursal').value.trim()
       };
+
+      if (!folioActualInput || folioActualInput === prefijoPrevio) {
+        document.getElementById('cot-folio').value = formatearFolio(appState.settings.consecutivo);
+      }
+
       guardarEstadoLocal();
-      actualizarVistasLogo();
+      aplicarBrandingDinamico();
       mostrarToast('Configuración guardada correctamente');
     }
 
     async function exportarRespaldoJSON() {
       const payload = {
-        app: 'Matrix Hidráulica - Cotizador Móvil',
-        version: '2.0',
+        app: obtenerNombreNegocio(),
+        version: '3.0',
         exportadoEn: new Date().toISOString(),
         data: appState
       };
 
       const jsonString = JSON.stringify(payload, null, 2);
       const fecha = obtenerFechaHoyISO();
-      const filename = `respaldo_matrix_hidraulica_${fecha}.json`;
+      const slug = obtenerNombreNegocio()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '_')
+        .replace(/^_+|_+$/g, '') || 'cotizador';
+      const filename = `respaldo_${slug}_${fecha}.json`;
       const blob = new Blob([jsonString], { type: 'application/json' });
 
-      // 1. Intentar compartir archivo nativamente (Web Share API -> Google Drive / WhatsApp en móvil)
       try {
         const file = new File([blob], filename, { type: 'application/json' });
         if (navigator.canShare && navigator.canShare({ files: [file] })) {
           await navigator.share({
-            title: 'Respaldo Matrix Hidráulica',
-            text: 'Archivo de respaldo de clientes, catálogo e historial.',
+            title: `Respaldo ${obtenerNombreNegocio()}`,
+            text: 'Archivo de respaldo de configuración, clientes, catálogo e historial.',
             files: [file]
           });
           mostrarToast('Respaldo enviado al menú de compartir');
           return;
         }
       } catch (err) {
-        if (err && err.name === 'AbortError') {
-          return; // El usuario canceló el menú compartir
-        }
-        console.warn('Web Share API no disponible o falló, usando descarga directa:', err);
+        if (err && err.name === 'AbortError') return;
       }
 
-      // 2. Respaldo clásico de descarga directa para PC o navegadores sin Web Share de archivos
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
       a.download = filename;
       document.body.appendChild(a);
       a.click();
-      document.body.removeChild(a);
+      a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
       mostrarToast(`Respaldo descargado: ${filename}`);
     }
@@ -2016,12 +2232,12 @@
           }
 
           appState.settings = { ...DEFAULT_SETTINGS, ...(data.settings || {}) };
-          appState.catalogo = Array.isArray(data.catalogo) ? data.catalogo : appState.catalogo;
-          appState.clientes = Array.isArray(data.clientes) ? data.clientes : appState.clientes;
-          appState.historial = Array.isArray(data.historial) ? data.historial : appState.historial;
+          appState.catalogo = Array.isArray(data.catalogo) ? data.catalogo : [];
+          appState.clientes = Array.isArray(data.clientes) ? data.clientes : [];
+          appState.historial = Array.isArray(data.historial) ? data.historial : [];
 
           guardarEstadoLocal();
-          actualizarVistasLogo();
+          aplicarBrandingDinamico();
           cargarInputsAjustes();
           renderCatalogoTab();
           renderClientesTab();
@@ -2029,7 +2245,7 @@
           inicializarFormularioCotizacion();
 
           mostrarToast(
-            `Restaurado: ${appState.clientes.length} clientes, ${appState.catalogo.length} productos y ${appState.historial.length} cotizaciones.`
+            `Restaurado: ${appState.clientes.length} clientes, ${appState.catalogo.length} conceptos y ${appState.historial.length} cotizaciones.`
           );
         } catch (err) {
           mostrarToast('El archivo seleccionado no es un respaldo válido.', 'error');
