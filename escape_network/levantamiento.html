@@ -1,0 +1,1248 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Escape Network — Expedientes y Levantamiento</title>
+  <style>
+    :root {
+      --bg: #0b0d10;
+      --card: #14181f;
+      --card-2: #1b2029;
+      --ink: #f5f7fa;
+      --muted: #a6b0be;
+      --red: #e11d2a;
+      --red-soft: rgba(225, 29, 42, 0.16);
+      --accent: #22c55e;
+      --border: #2a313d;
+      --radius: 12px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.45;
+    }
+
+    header {
+      background: linear-gradient(135deg, #090a0d 0%, #1c090c 55%, #3b090e 100%);
+      border-bottom: 1px solid rgba(225, 29, 42, 0.45);
+      color: #fff;
+      padding: 16px 20px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      box-shadow: 0 4px 18px rgba(0,0,0,0.45);
+    }
+
+    .header-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 1.2rem;
+      letter-spacing: 0.4px;
+    }
+
+    .brand h1 span { color: #ff3b47; }
+
+    .brand p {
+      margin: 2px 0 0;
+      font-size: 0.85rem;
+      color: #e2e8f0;
+      font-style: italic;
+    }
+
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    main {
+      max-width: 1120px;
+      margin: 18px auto 48px;
+      padding: 0 14px;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      margin-bottom: 16px;
+      padding-bottom: 4px;
+    }
+
+    .tab-btn {
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 10px 14px;
+      border-radius: 999px;
+      font-weight: 600;
+      font-size: 0.9rem;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .tab-btn.active {
+      background: var(--red);
+      color: #fff;
+      border-color: var(--red);
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 16px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 16px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
+    }
+
+    .card h2 {
+      margin: 0 0 12px;
+      font-size: 1.05rem;
+      color: #fff;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 8px;
+    }
+
+    .card h3 {
+      margin: 14px 0 8px;
+      font-size: 0.95rem;
+      color: #ff6b74;
+    }
+
+    label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 600;
+      margin-bottom: 4px;
+      color: #e5e7eb;
+    }
+
+    input, select, textarea {
+      width: 100%;
+      padding: 9px 11px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.92rem;
+      font-family: inherit;
+      background: var(--card-2);
+      color: var(--ink);
+      margin-bottom: 10px;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--red);
+    }
+
+    textarea { min-height: 76px; resize: vertical; }
+
+    button {
+      border: none;
+      border-radius: 8px;
+      padding: 9px 14px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: opacity 0.15s ease;
+    }
+
+    button:hover { opacity: 0.9; }
+
+    .btn-primary { background: var(--red); color: #fff; }
+    .btn-accent { background: var(--accent); color: #07130b; }
+    .btn-outline {
+      background: var(--card-2);
+      color: #fff;
+      border: 1px solid #3c4657;
+    }
+    .btn-sm { padding: 6px 10px; font-size: 0.8rem; }
+
+    .badge {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      background: var(--red-soft);
+      color: #ff6b74;
+      border: 1px solid rgba(225, 29, 42, 0.35);
+    }
+
+    .badge-ok {
+      background: rgba(34, 197, 94, 0.15);
+      color: #4ade80;
+      border-color: rgba(34, 197, 94, 0.35);
+    }
+
+    .badge-warn {
+      background: rgba(245, 158, 11, 0.16);
+      color: #fbbf24;
+      border-color: rgba(245, 158, 11, 0.35);
+    }
+
+    .damage-box {
+      background: rgba(225, 29, 42, 0.08);
+      border: 1px solid rgba(225, 29, 42, 0.35);
+      border-radius: 10px;
+      padding: 12px;
+      margin-top: 10px;
+    }
+
+    .photo-item {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+      background: var(--card-2);
+    }
+
+    .photo-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.88rem;
+    }
+
+    .photo-item img {
+      width: 44px;
+      height: 44px;
+      object-fit: cover;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+    }
+
+    .expediente-item {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 10px;
+      background: var(--card-2);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .mono-box {
+      background: #07090c;
+      border: 1px solid var(--border);
+      color: #e5e7eb;
+      padding: 12px;
+      border-radius: 8px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.82rem;
+      white-space: pre-wrap;
+      max-height: 360px;
+      overflow-y: auto;
+    }
+
+    .hidden { display: none; }
+
+    .toast {
+      position: fixed;
+      bottom: 18px;
+      right: 18px;
+      background: var(--red);
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      z-index: 50;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.45);
+    }
+
+    .kpi-val {
+      font-size: 1.35rem;
+      font-weight: 800;
+      color: #ff4d58;
+    }
+
+    .kpi-lbl {
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <div class="brand">
+        <h1>ESCAPE <span>MÉRIDA</span> NETWORK</h1>
+        <p>"Primero entendemos. Después solucionamos."</p>
+      </div>
+      <div class="header-actions">
+        <button class="btn-accent btn-sm" onclick="nuevoExpediente()">+ Nuevo expediente</button>
+        <button class="btn-outline btn-sm" onclick="exportarRespaldo()">Exportar JSON</button>
+        <button class="btn-outline btn-sm" onclick="document.getElementById('importFile').click()">Importar JSON</button>
+        <input type="file" id="importFile" accept=".json" class="hidden" onchange="importarRespaldo(event)" />
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="expediente" onclick="cambiarTab('expediente')">1. Expediente y Levantamiento</button>
+      <button class="tab-btn" data-tab="whatsapp" onclick="cambiarTab('whatsapp')">2. Mensaje WhatsApp</button>
+      <button class="tab-btn" data-tab="ia" onclick="cambiarTab('ia')">3. Reporte IA y Cotizador</button>
+      <button class="tab-btn" data-tab="historial" onclick="cambiarTab('historial')">4. Historial y Métricas</button>
+      <button class="tab-btn" data-tab="tarifas" onclick="cambiarTab('tarifas')">5. Tarifas por Zona</button>
+    </div>
+
+    <!-- TAB 1 -->
+    <section id="tab-expediente">
+      <div class="card">
+        <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px;">
+          <div>
+            <span class="badge" id="expFolioBadge">EN-2026-002</span>
+            <span class="badge badge-warn" id="expEstadoBadge">Visita programada</span>
+          </div>
+          <div style="display:flex; flex-wrap:wrap; gap:8px;">
+            <button class="btn-primary btn-sm" onclick="guardarExpediente()">Guardar expediente</button>
+            <button class="btn-accent btn-sm" onclick="cambiarTab('whatsapp')">Ir a WhatsApp</button>
+            <button class="btn-outline btn-sm" onclick="abrirCotizadorConectado()">Cotizar ahora (-LEV)</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h2>A. Atención inicial y datos del cliente</h2>
+          <div class="grid-2">
+            <div>
+              <label>Folio del expediente</label>
+              <input type="text" id="folio" oninput="actualizarBadgeEstado()" />
+            </div>
+            <div>
+              <label>Fecha y hora de primer contacto</label>
+              <input type="datetime-local" id="fechaContacto" />
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div>
+              <label>Nombre del cliente</label>
+              <input type="text" id="clienteNombre" placeholder="Ej. Ing. Covarrubias" />
+            </div>
+            <div>
+              <label>Teléfono / WhatsApp</label>
+              <input type="tel" id="clienteTelefono" placeholder="Ej. 9991234567" />
+            </div>
+          </div>
+
+          <label>Domicilio / Referencia en Mérida</label>
+          <input type="text" id="clienteDomicilio" placeholder="Calle, cruzamientos, colonia o comisaría" />
+
+          <div class="grid-2">
+            <div>
+              <label>Zona de cobertura</label>
+              <select id="zonaCobertura" onchange="sincronizarTarifaZona()">
+                <option value="base">Mérida urbana — Zona base ($300)</option>
+                <option value="extendida">Zona extendida / Periferia (variable)</option>
+                <option value="personalizada">Personalizada / Fuera de zona</option>
+              </select>
+            </div>
+            <div>
+              <label>Fecha y hora acordada de visita</label>
+              <input type="datetime-local" id="fechaVisita" />
+            </div>
+          </div>
+
+          <label>Equipo y falla / solicitud reportada</label>
+          <textarea id="fallaReportada" placeholder="Reporte inicial del cliente..."></textarea>
+
+          <div class="grid-2">
+            <div>
+              <label>¿Aviso de costos enviado?</label>
+              <select id="avisoEnviado">
+                <option value="No">No enviado aún</option>
+                <option value="Sí">Sí, enviado por WhatsApp</option>
+              </select>
+            </div>
+            <div>
+              <label>¿Cliente confirmó costo y visita?</label>
+              <select id="confirmacionCliente">
+                <option value="Pendiente">Pendiente</option>
+                <option value="Confirmada">Confirmada</option>
+                <option value="Reprogramar">Por reprogramar</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>B. Servicio, preguntas y estado físico</h2>
+          <label>Tipo de servicio</label>
+          <select id="tipoServicio" onchange="renderPreguntasServicio()">
+            <option value="Actualización de PC">Actualización de PC</option>
+            <option value="Reparación de PC">Reparación de PC</option>
+            <option value="Mantenimiento">Mantenimiento</option>
+            <option value="Instalación de cámaras">Instalación de cámaras</option>
+            <option value="Redes e internet">Redes e internet</option>
+            <option value="Electrodomésticos">Electrodomésticos</option>
+            <option value="Otro servicio">Otro servicio</option>
+          </select>
+
+          <div id="preguntasDinamicas"></div>
+
+          <h3>Datos técnicos del equipo</h3>
+          <div class="grid-2">
+            <div>
+              <label>Procesador / Equipo / Modelo</label>
+              <input type="text" id="datoProcesador" placeholder="Ej. Ryzen 5 5600 / Laptop..." />
+            </div>
+            <div>
+              <label>Tarjeta madre / Placa / Sistema</label>
+              <input type="text" id="datoMother" placeholder="Ej. B550M / Marca y modelo" />
+            </div>
+            <div>
+              <label>Memoria RAM / Capacidad</label>
+              <input type="text" id="datoRam" placeholder="Ej. 16 GB DDR4" />
+            </div>
+            <div>
+              <label>Almacenamiento / Fuente / Red</label>
+              <input type="text" id="datoExtra" placeholder="Ej. NVMe 500GB + PSU 550W" />
+            </div>
+          </div>
+
+          <div class="damage-box">
+            <h3 style="margin-top:0;">Golpes, rayones o detalles físicos (traslado a taller)</h3>
+            <label>¿El equipo presenta golpes, rayones o detalles previos?</label>
+            <select id="estadoEstetico">
+              <option value="Sin golpes ni rayones visibles">Sin golpes ni rayones visibles</option>
+              <option value="Con rayones leves por uso normal">Con rayones leves por uso normal</option>
+              <option value="Con golpe o abolladura previa">Con golpe o abolladura previa</option>
+              <option value="Con pieza rota, bisagra o carcasa dañada">Con pieza rota, bisagra o carcasa dañada</option>
+            </select>
+
+            <label>Enunciar detalle y ubicación del golpe / rayón</label>
+            <textarea id="detalleGolpes" placeholder="Ej. Rayón de 3 cm en tapa superior izquierda y esquina trasera derecha ligeramente sumida; se muestra al cliente antes del traslado."></textarea>
+          </div>
+
+          <label style="margin-top:10px;">Observaciones libres y pendientes</label>
+          <textarea id="observaciones" placeholder="Otras observaciones, garantías o pendientes..."></textarea>
+
+          <label style="display:flex; align-items:center; gap:8px; font-weight:500;">
+            <input type="checkbox" id="consentimiento" style="width:auto; margin:0;" />
+            Autorización del cliente para fotografiar el equipo y conservar el expediente (sin capturar contraseñas ni datos sensibles innecesarios).
+          </label>
+        </div>
+      </div>
+
+      <!-- C. FOTOGRAFÍAS -->
+      <div class="card">
+        <h2>C. Fotografías clasificadas (<span id="fotoContador">0 de 9 fotografías verificadas</span>)</h2>
+        <div id="listaFotos"></div>
+      </div>
+
+      <!-- D y E -->
+      <div class="grid-2">
+        <div class="card">
+          <h2>D. Cobros de visita y traslado</h2>
+          <div class="grid-2">
+            <div>
+              <label>Importe de visita / traslado ($ MXN)</label>
+              <input type="number" id="importeVisita" step="10" min="0" value="300" />
+            </div>
+            <div>
+              <label>Importe cobrado ($ MXN)</label>
+              <input type="number" id="importeCobrado" step="10" min="0" value="0" />
+            </div>
+          </div>
+          <div class="grid-2">
+            <div>
+              <label>Concepto</label>
+              <select id="conceptoCobro">
+                <option value="Visita, traslado y evaluación (hasta 15 min)">Visita, traslado y evaluación (hasta 15 min)</option>
+                <option value="Reparación sencilla incluida en visita">Reparación sencilla incluida en visita</option>
+                <option value="Reparación / servicio adicional en sitio">Reparación / servicio adicional en sitio</option>
+                <option value="Traslado / recolección a taller">Traslado / recolección a taller</option>
+                <option value="Anticipo de servicio / cotización">Anticipo de servicio / cotización</option>
+              </select>
+            </div>
+            <div>
+              <label>Forma de pago y estado</label>
+              <select id="estadoPago">
+                <option value="Pendiente — Efectivo">Pendiente — Efectivo</option>
+                <option value="Pagado — Efectivo">Pagado — Efectivo</option>
+                <option value="Pagado — Transferencia">Pagado — Transferencia</option>
+                <option value="Parcial — Anticipo">Parcial — Anticipo</option>
+                <option value="Bonificado / Descontado">Bonificado / Descontado</option>
+              </select>
+            </div>
+          </div>
+          <label>Notas de cobro / abono de $300</label>
+          <input type="text" id="notasCobro" placeholder="Ej. Se abonan $300 a cotización; o visita sin reparación." />
+        </div>
+
+        <div class="card">
+          <h2>E. Resultado y cierre (con o sin reparación)</h2>
+          <label>Estado del expediente</label>
+          <select id="estadoExpediente" onchange="actualizarBadgeEstado()">
+            <option value="Visita programada">Visita programada</option>
+            <option value="Visita concluida con reparación en sitio">Visita concluida con reparación en sitio</option>
+            <option value="Equipo recibido para taller">Equipo recibido para taller</option>
+            <option value="Evaluación realizada; pendiente de cotización">Evaluación realizada; pendiente de cotización</option>
+            <option value="Cotización rechazada">Cotización rechazada</option>
+            <option value="Servicio no contratado">Servicio no contratado</option>
+            <option value="Servicio no viable por Escape Network">Servicio no viable por Escape Network</option>
+            <option value="Visita cancelada o no concretada">Visita cancelada o no concretada</option>
+          </select>
+
+          <div class="grid-2">
+            <div>
+              <label>Quién determina el cierre</label>
+              <select id="quienCierra">
+                <option value="Aún abierto / En proceso">Aún abierto / En proceso</option>
+                <option value="Cliente">Cliente</option>
+                <option value="Escape Network">Escape Network</option>
+                <option value="Ambas partes">Ambas partes</option>
+              </select>
+            </div>
+            <div>
+              <label>Motivo</label>
+              <select id="motivoCierre">
+                <option value="En seguimiento">En seguimiento</option>
+                <option value="El cliente no autoriza la reparación">El cliente no autoriza la reparación</option>
+                <option value="El cliente decide no dejar el equipo">El cliente decide no dejar el equipo</option>
+                <option value="El cliente cancela la visita">El cliente cancela la visita</option>
+                <option value="Escape Network determina que no puede realizar el servicio">Escape Network determina que no puede realizar el servicio</option>
+                <option value="No se cuenta con las condiciones necesarias para trabajar">No se cuenta con las condiciones necesarias para trabajar</option>
+                <option value="El equipo no presenta la falla reportada">El equipo no presenta la falla reportada</option>
+                <option value="Se realiza evaluación, pero no se requiere reparación">Se realiza evaluación, pero no se requiere reparación</option>
+                <option value="No se logra contactar o sin acceso al domicilio">No se logra contactar o sin acceso al domicilio</option>
+                <option value="Otro motivo">Otro motivo</option>
+              </select>
+            </div>
+          </div>
+
+          <label>Detalle de cierre / garantía / seguimiento</label>
+          <textarea id="detalleCierre" placeholder="Notas de entrega, garantía o seguimiento futuro..."></textarea>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2 -->
+    <section id="tab-whatsapp" class="hidden">
+      <div class="card">
+        <h2>Mensaje previo de WhatsApp (cálido y según distancia)</h2>
+        <div class="grid-3">
+          <div>
+            <label>Variante de mensaje</label>
+            <select id="varianteMensaje" onchange="generarTextoWhatsApp()">
+              <option value="base">1. Zona base en Mérida ($300)</option>
+              <option value="extendida">2. Zona extendida / Periferia (monto variable)</option>
+              <option value="breve">3. Versión breve y cercana</option>
+            </select>
+          </div>
+          <div>
+            <label>Monto de visita a informar ($ MXN)</label>
+            <input type="number" id="waMonto" value="300" step="10" oninput="generarTextoWhatsApp()" />
+          </div>
+          <div>
+            <label>Referencia de zona</label>
+            <input type="text" id="waZonaTexto" placeholder="Ej. Caucel / Periférico / Norte" oninput="generarTextoWhatsApp()" />
+          </div>
+        </div>
+
+        <label>Texto editable antes de enviar</label>
+        <textarea id="textoWhatsApp" style="min-height: 240px;"></textarea>
+
+        <div style="display:flex; flex-wrap:wrap; gap:10px;">
+          <button class="btn-accent" onclick="abrirWhatsApp()">Abrir WhatsApp y marcar enviado</button>
+          <button class="btn-outline" onclick="copiarTexto('textoWhatsApp')">Copiar mensaje</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3 -->
+    <section id="tab-ia" class="hidden">
+      <div class="card">
+        <h2>Reporte para IA y conexión con tu Cotizador</h2>
+        <div class="grid-3">
+          <div>
+            <label>Enlace de tu cotizador</label>
+            <input type="text" id="rutaCotizador" value="https://eddietrujillom-stack.github.io/matrix-cotizador/escape_network/" />
+          </div>
+          <div>
+            <label>Marca en folio de cotización</label>
+            <input type="text" id="marcaLevantamiento" value="-LEV" />
+          </div>
+          <div>
+            <label>Enfoque para la IA</label>
+            <select id="enfoqueIA" onchange="generarReporteIA()">
+              <option value="Diagnóstico, estado físico y detección de incompatibilidades">Diagnóstico, estado físico y detección de incompatibilidades</option>
+              <option value="Comparativa de opciones por presupuesto">Comparativa de opciones por presupuesto</option>
+              <option value="Ficha técnica y acta de traslado a taller">Ficha técnica y acta de traslado a taller</option>
+              <option value="Base para cotización (materiales, mano de obra y abono de $300)">Base para cotización (materiales, mano de obra y abono de $300)</option>
+            </select>
+          </div>
+        </div>
+
+        <div style="display:flex; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
+          <button class="btn-primary" onclick="generarReporteIA()">Generar reporte IA</button>
+          <button class="btn-outline" onclick="copiarTexto('salidaIA')">Copiar reporte</button>
+          <button class="btn-accent" onclick="abrirCotizadorConectado()">Abrir Cotizador con este folio (-LEV)</button>
+        </div>
+
+        <div class="mono-box" id="salidaIA">Presiona "Generar reporte IA" para armar el resumen.</div>
+      </div>
+    </section>
+
+    <!-- TAB 4 -->
+    <section id="tab-historial" class="hidden">
+      <div class="card">
+        <h2>Métricas de visitas</h2>
+        <div class="grid-3">
+          <div class="card" style="margin:0; background:var(--card-2);">
+            <div class="kpi-val" id="kpiTotal">0</div>
+            <div class="kpi-lbl">Expedientes registrados</div>
+          </div>
+          <div class="card" style="margin:0; background:var(--card-2);">
+            <div class="kpi-val" id="kpiCobrado">$0</div>
+            <div class="kpi-lbl">Total cobrado registrado</div>
+          </div>
+          <div class="card" style="margin:0; background:var(--card-2);">
+            <div class="kpi-val" id="kpiSinReparacion">0</div>
+            <div class="kpi-lbl">Cerrados sin reparación / no concretados</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Expedientes guardados</h2>
+        <input type="text" id="buscarExpediente" placeholder="Buscar por folio, cliente o servicio..." oninput="renderHistorial()" />
+        <div id="listaExpedientes"></div>
+      </div>
+    </section>
+
+    <!-- TAB 5 -->
+    <section id="tab-tarifas" class="hidden">
+      <div class="card">
+        <h2>Catálogo editable de tarifas por zona (Mérida)</h2>
+        <div class="grid-3">
+          <div>
+            <label>Zona base Mérida ($ MXN)</label>
+            <input type="number" id="tarifaBase" value="300" step="10" />
+          </div>
+          <div>
+            <label>Zona extendida ($ MXN)</label>
+            <input type="number" id="tarifaExtendida" value="380" step="10" />
+          </div>
+          <div>
+            <label>Zona personalizada ($ MXN)</label>
+            <input type="number" id="tarifaPersonalizada" value="450" step="10" />
+          </div>
+        </div>
+        <button class="btn-primary" onclick="guardarTarifas()">Guardar tarifas</button>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script>
+    const CATEGORIAS_FOTO = [
+      "Vista general del equipo",
+      "Tarjeta madre y modelo",
+      "Fuente de poder: etiqueta completa",
+      "Tarjeta gráfica actual",
+      "Memorias RAM y etiquetas",
+      "Gabinete y espacio disponible",
+      "Monitor: marca y modelo",
+      "Conexiones y cableado",
+      "Golpes, rayones o detalles físicos (traslado)"
+    ];
+
+    const PREGUNTAS_POR_SERVICIO = {
+      "Actualización de PC": [
+        "¿Qué desea mejorar el cliente?",
+        "¿Qué juegos o programas utiliza?",
+        "¿Cuál es su presupuesto aproximado?"
+      ],
+      "Reparación de PC": [
+        "¿Qué falla presenta el equipo?",
+        "¿Cuándo comenzó la falla?",
+        "¿Qué cambios hubo antes de fallar?"
+      ],
+      "Mantenimiento": [
+        "¿Cuándo fue el último mantenimiento?",
+        "¿Presenta temperaturas altas o ruido?",
+        "¿Hay mucho polvo o mascotas en el área?"
+      ],
+      "Instalación de cámaras": [
+        "¿Cuántos puntos o cámaras requiere?",
+        "¿Hay internet o red cableada disponible?",
+        "¿Hay alimentación eléctrica cercana?"
+      ],
+      "Redes e internet": [
+        "¿Qué velocidad contrató y cuál recibe?",
+        "¿Cuántos dispositivos se conectan?",
+        "¿Hay zonas sin cobertura?"
+      ],
+      "Electrodomésticos": [
+        "¿Marca y modelo?",
+        "¿Qué síntomas presenta?",
+        "¿Cuándo ocurre la falla?"
+      ],
+      "Otro servicio": [
+        "¿Qué necesita resolver el cliente?",
+        "¿Qué condiciones existen en el sitio?"
+      ]
+    };
+
+    const STORAGE_EXP = "escape_network_expedientes_v2";
+    const STORAGE_TAR = "escape_network_tarifas_v2";
+
+    let tarifas = { base: 300, extendida: 380, personalizada: 450 };
+    let expedientes = [];
+    let fotosActuales = {};
+    let respuestasDinamicas = {};
+
+    function toast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.remove("hidden");
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => el.classList.add("hidden"), 2600);
+    }
+
+    function cambiarTab(tab) {
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
+      ["expediente", "whatsapp", "ia", "historial", "tarifas"].forEach(t => {
+        document.getElementById("tab-" + t).classList.toggle("hidden", t !== tab);
+      });
+      if (tab === "whatsapp") generarTextoWhatsApp();
+      if (tab === "ia") generarReporteIA();
+      if (tab === "historial") renderHistorial();
+    }
+
+    function siguienteFolio() {
+      const year = new Date().getFullYear();
+      const nums = expedientes.map(e => {
+        const m = (e.folio || "").match(/(\d+)$/);
+        return m ? parseInt(m[1], 10) : 0;
+      });
+      const baseMinima = 1;
+      const next = Math.max(baseMinima, nums.length ? Math.max(...nums) : 0) + 1;
+      return `EN-${year}-${String(next).padStart(3, "0")}`;
+    }
+
+    function nuevoExpediente() {
+      const now = new Date();
+      const localIso = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+
+      document.getElementById("folio").value = siguienteFolio();
+      document.getElementById("fechaContacto").value = localIso;
+      document.getElementById("fechaVisita").value = "";
+      document.getElementById("clienteNombre").value = "";
+      document.getElementById("clienteTelefono").value = "";
+      document.getElementById("clienteDomicilio").value = "";
+      document.getElementById("zonaCobertura").value = "base";
+      document.getElementById("fallaReportada").value = "";
+      document.getElementById("avisoEnviado").value = "No";
+      document.getElementById("confirmacionCliente").value = "Pendiente";
+      document.getElementById("tipoServicio").value = "Actualización de PC";
+      document.getElementById("datoProcesador").value = "";
+      document.getElementById("datoMother").value = "";
+      document.getElementById("datoRam").value = "";
+      document.getElementById("datoExtra").value = "";
+      document.getElementById("estadoEstetico").value = "Sin golpes ni rayones visibles";
+      document.getElementById("detalleGolpes").value = "";
+      document.getElementById("observaciones").value = "";
+      document.getElementById("consentimiento").checked = false;
+
+      document.getElementById("importeVisita").value = tarifas.base;
+      document.getElementById("importeCobrado").value = 0;
+      document.getElementById("conceptoCobro").value = "Visita, traslado y evaluación (hasta 15 min)";
+      document.getElementById("estadoPago").value = "Pendiente — Efectivo";
+      document.getElementById("notasCobro").value = "";
+
+      document.getElementById("estadoExpediente").value = "Visita programada";
+      document.getElementById("quienCierra").value = "Aún abierto / En proceso";
+      document.getElementById("motivoCierre").value = "En seguimiento";
+      document.getElementById("detalleCierre").value = "";
+
+      fotosActuales = {};
+      respuestasDinamicas = {};
+      renderPreguntasServicio();
+      renderFotos();
+      actualizarBadgeEstado();
+      toast("Nuevo expediente listo");
+    }
+
+    function sincronizarTarifaZona() {
+      const z = document.getElementById("zonaCobertura").value;
+      const monto = z === "base" ? tarifas.base : (z === "extendida" ? tarifas.extendida : tarifas.personalizada);
+      document.getElementById("importeVisita").value = monto;
+      document.getElementById("waMonto").value = monto;
+      if (z === "base") document.getElementById("varianteMensaje").value = "base";
+      else if (z === "extendida") document.getElementById("varianteMensaje").value = "extendida";
+    }
+
+    function renderPreguntasServicio() {
+      const srv = document.getElementById("tipoServicio").value;
+      const preguntas = PREGUNTAS_POR_SERVICIO[srv] || [];
+      const cont = document.getElementById("preguntasDinamicas");
+      const guardadas = respuestasDinamicas[srv] || [];
+
+      cont.innerHTML = preguntas.map((q, idx) => `
+        <div>
+          <label>${q}</label>
+          <input type="text" value="${(guardadas[idx] || "").replace(/"/g, "&quot;")}" oninput="guardarRespuestaDinamica(${idx}, this.value)" placeholder="Escribe la respuesta..." />
+        </div>
+      `).join("");
+    }
+
+    function guardarRespuestaDinamica(idx, val) {
+      const srv = document.getElementById("tipoServicio").value;
+      if (!respuestasDinamicas[srv]) respuestasDinamicas[srv] = [];
+      respuestasDinamicas[srv][idx] = val;
+    }
+
+    function renderFotos() {
+      const cont = document.getElementById("listaFotos");
+      let verificadas = 0;
+
+      cont.innerHTML = CATEGORIAS_FOTO.map((cat, i) => {
+        const item = fotosActuales[cat] || { verificado: false, preview: "" };
+        if (item.verificado || item.preview) verificadas++;
+        return `
+          <div class="photo-item">
+            <div class="photo-left">
+              <input type="checkbox" ${item.verificado ? "checked" : ""} onchange="toggleFoto('${cat.replace(/'/g, "\\'")}', this.checked)" style="width:auto; margin:0;" />
+              ${item.preview ? `<img src="${item.preview}" alt="${cat}" />` : ""}
+              <div>
+                <strong>${i + 1}. ${cat}</strong><br/>
+                <span style="font-size:0.78rem; color:var(--muted);">${item.verificado ? "Verificada" : (item.preview ? "Adjunta" : "Pendiente")}</span>
+              </div>
+            </div>
+            <div>
+              <label class="btn btn-outline btn-sm" style="margin:0; cursor:pointer;">
+                Foto
+                <input type="file" accept="image/*" capture="environment" class="hidden" onchange="adjuntarFoto('${cat.replace(/'/g, "\\'")}', event)" />
+              </label>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      document.getElementById("fotoContador").textContent = `${verificadas} de ${CATEGORIAS_FOTO.length} fotografías verificadas`;
+    }
+
+    function toggleFoto(cat, checked) {
+      if (!fotosActuales[cat]) fotosActuales[cat] = { verificado: false, preview: "" };
+      fotosActuales[cat].verificado = checked;
+      renderFotos();
+    }
+
+    function adjuntarFoto(cat, ev) {
+      const file = ev.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const img = new Image();
+        img.onload = function() {
+          const canvas = document.createElement("canvas");
+          const maxW = 640;
+          const scale = Math.min(1, maxW / img.width);
+          canvas.width = img.width * scale;
+          canvas.height = img.height * scale;
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          fotosActuales[cat] = {
+            verificado: true,
+            preview: canvas.toDataURL("image/jpeg", 0.65)
+          };
+          renderFotos();
+          toast("Foto agregada: " + cat);
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function actualizarBadgeEstado() {
+      const st = document.getElementById("estadoExpediente").value;
+      const badge = document.getElementById("expEstadoBadge");
+      document.getElementById("expFolioBadge").textContent = document.getElementById("folio").value;
+      badge.textContent = st;
+      badge.className = "badge";
+      if (st.includes("reparación en sitio") || st.includes("taller")) badge.classList.add("badge-ok");
+      else badge.classList.add("badge-warn");
+    }
+
+    function recolectarExpediente() {
+      return {
+        folio: document.getElementById("folio").value.trim(),
+        actualizadoEn: new Date().toISOString(),
+        fechaContacto: document.getElementById("fechaContacto").value,
+        fechaVisita: document.getElementById("fechaVisita").value,
+        clienteNombre: document.getElementById("clienteNombre").value.trim(),
+        clienteTelefono: document.getElementById("clienteTelefono").value.trim(),
+        clienteDomicilio: document.getElementById("clienteDomicilio").value.trim(),
+        zonaCobertura: document.getElementById("zonaCobertura").value,
+        fallaReportada: document.getElementById("fallaReportada").value.trim(),
+        avisoEnviado: document.getElementById("avisoEnviado").value,
+        confirmacionCliente: document.getElementById("confirmacionCliente").value,
+        tipoServicio: document.getElementById("tipoServicio").value,
+        respuestasDinamicas,
+        datoProcesador: document.getElementById("datoProcesador").value.trim(),
+        datoMother: document.getElementById("datoMother").value.trim(),
+        datoRam: document.getElementById("datoRam").value.trim(),
+        datoExtra: document.getElementById("datoExtra").value.trim(),
+        estadoEstetico: document.getElementById("estadoEstetico").value,
+        detalleGolpes: document.getElementById("detalleGolpes").value.trim(),
+        observaciones: document.getElementById("observaciones").value.trim(),
+        consentimiento: document.getElementById("consentimiento").checked,
+        fotosActuales,
+        importeVisita: Number(document.getElementById("importeVisita").value || 0),
+        importeCobrado: Number(document.getElementById("importeCobrado").value || 0),
+        conceptoCobro: document.getElementById("conceptoCobro").value,
+        estadoPago: document.getElementById("estadoPago").value,
+        notasCobro: document.getElementById("notasCobro").value.trim(),
+        estadoExpediente: document.getElementById("estadoExpediente").value,
+        quienCierra: document.getElementById("quienCierra").value,
+        motivoCierre: document.getElementById("motivoCierre").value,
+        detalleCierre: document.getElementById("detalleCierre").value.trim()
+      };
+    }
+
+    function guardarExpediente() {
+      const data = recolectarExpediente();
+      const idx = expedientes.findIndex(e => e.folio === data.folio);
+      if (idx >= 0) expedientes[idx] = data;
+      else expedientes.unshift(data);
+
+      try {
+        localStorage.setItem(STORAGE_EXP, JSON.stringify(expedientes));
+        toast(`Guardado ${data.folio}`);
+      } catch (e) {
+        toast("Guardado en sesión (si hay muchas fotos, usa Exportar JSON)");
+      }
+      actualizarBadgeEstado();
+    }
+
+    function cargarExpediente(folio) {
+      const e = expedientes.find(x => x.folio === folio);
+      if (!e) return;
+
+      document.getElementById("folio").value = e.folio;
+      document.getElementById("fechaContacto").value = e.fechaContacto || "";
+      document.getElementById("fechaVisita").value = e.fechaVisita || "";
+      document.getElementById("clienteNombre").value = e.clienteNombre || "";
+      document.getElementById("clienteTelefono").value = e.clienteTelefono || "";
+      document.getElementById("clienteDomicilio").value = e.clienteDomicilio || "";
+      document.getElementById("zonaCobertura").value = e.zonaCobertura || "base";
+      document.getElementById("fallaReportada").value = e.fallaReportada || "";
+      document.getElementById("avisoEnviado").value = e.avisoEnviado || "No";
+      document.getElementById("confirmacionCliente").value = e.confirmacionCliente || "Pendiente";
+      document.getElementById("tipoServicio").value = e.tipoServicio || "Actualización de PC";
+      respuestasDinamicas = e.respuestasDinamicas || {};
+      renderPreguntasServicio();
+
+      document.getElementById("datoProcesador").value = e.datoProcesador || "";
+      document.getElementById("datoMother").value = e.datoMother || "";
+      document.getElementById("datoRam").value = e.datoRam || "";
+      document.getElementById("datoExtra").value = e.datoExtra || "";
+      document.getElementById("estadoEstetico").value = e.estadoEstetico || "Sin golpes ni rayones visibles";
+      document.getElementById("detalleGolpes").value = e.detalleGolpes || "";
+      document.getElementById("observaciones").value = e.observaciones || "";
+      document.getElementById("consentimiento").checked = !!e.consentimiento;
+
+      fotosActuales = e.fotosActuales || {};
+      renderFotos();
+
+      document.getElementById("importeVisita").value = e.importeVisita ?? tarifas.base;
+      document.getElementById("importeCobrado").value = e.importeCobrado ?? 0;
+      document.getElementById("conceptoCobro").value = e.conceptoCobro || "Visita, traslado y evaluación (hasta 15 min)";
+      document.getElementById("estadoPago").value = e.estadoPago || "Pendiente — Efectivo";
+      document.getElementById("notasCobro").value = e.notasCobro || "";
+
+      document.getElementById("estadoExpediente").value = e.estadoExpediente || "Visita programada";
+      document.getElementById("quienCierra").value = e.quienCierra || "Aún abierto / En proceso";
+      document.getElementById("motivoCierre").value = e.motivoCierre || "En seguimiento";
+      document.getElementById("detalleCierre").value = e.detalleCierre || "";
+
+      actualizarBadgeEstado();
+      cambiarTab("expediente");
+      toast("Expediente " + e.folio + " cargado");
+    }
+
+    function generarTextoWhatsApp() {
+      const variante = document.getElementById("varianteMensaje").value;
+      const monto = document.getElementById("waMonto").value || tarifas.base;
+      const nombre = document.getElementById("clienteNombre").value.trim();
+      const saludoNombre = nombre ? ` ¡Hola ${nombre}!` : "";
+
+      let txt = "";
+      if (variante === "base") {
+        txt = `¡Muchas gracias por considerar a Escape Network para ayudarte con tu equipo!${saludoNombre}
+
+En Escape Network creemos que lo más importante no es vender un producto o cambiar componentes, sino entender qué está pasando y encontrar la solución más adecuada para cada situación.
+
+Por eso, desde el primer contacto nuestro compromiso es escucharte, revisar tu equipo con responsabilidad y orientarte con claridad, para que tengas la tranquilidad de saber qué necesita y cuáles son tus mejores opciones.
+
+Para comenzar, manejamos una tarifa de $${monto} por visita dentro de nuestra zona de cobertura base en Mérida. Incluye el traslado hasta tu domicilio y hasta 15 minutos de revisión y evaluación inicial.
+
+Si decides realizar la reparación con nosotros, este importe se descuenta del precio final del servicio. Si el problema requiere pruebas adicionales o una revisión más profunda, primero te explicaremos qué necesitamos hacer y cuánto costaría, para que tú decidas si deseas continuar.
+
+No tienes que saber de tecnología para tomar una buena decisión. Nuestro compromiso es explicarte, orientarte y buscar lo que realmente necesita tu equipo.
+
+En Escape Network tenemos una filosofía: Primero entendemos. Después solucionamos.
+
+¿Te gustaría que agendáramos una visita?`;
+      } else if (variante === "extendida") {
+        txt = `¡Muchas gracias por considerar a Escape Network para ayudarte con tu equipo!${saludoNombre}
+
+En Escape Network creemos que lo más importante no es vender un producto o cambiar componentes, sino entender qué está pasando y encontrar la solución más adecuada para cada situación.
+
+Por eso, nuestro compromiso es escucharte, revisar tu equipo con responsabilidad y orientarte con claridad.
+
+Para comenzar, manejamos una tarifa base de $${tarifas.base} por visita; como tu ubicación queda un poco más retiradita de nuestra zona habitual en Mérida, para cubrir el tiempo y traslado hasta tu domicilio la visita tendría un costo de $${monto}.
+
+Este importe incluye el traslado hasta tu puerta y hasta 15 minutos de revisión y evaluación inicial. Si decides realizar la reparación con nosotros, descontamos los $${tarifas.base} de evaluación del precio final de tu servicio.
+
+Si el problema requiere pruebas adicionales o una revisión más profunda, primero te explicaremos qué necesitamos hacer y cuánto costaría, para que tú decidas con calma si deseas continuar.
+
+No tienes que saber de tecnología para tomar una buena decisión. Nuestro compromiso es explicarte, orientarte y buscar lo que realmente necesita tu equipo.
+
+En Escape Network tenemos una filosofía: Primero entendemos. Después solucionamos.
+
+¿Te parece bien si agendamos tu visita?`;
+      } else {
+        txt = `¡Hola! Qué gusto saludarte${nombre ? " " + nombre : ""}, gracias por escribir a Escape Network.
+
+Para revisar tu equipo con calma y orientarte sobre la mejor solución, agendamos una visita a domicilio. En tu zona tiene un costo de $${monto}, que incluye nuestro traslado y hasta 15 minutos de evaluación inicial.
+
+Si decides hacer la reparación con nosotros, descontamos $${tarifas.base} de tu presupuesto final. Y si el equipo requiere pruebas más a fondo, te explicamos todo antes de hacer cualquier movimiento o cargo extra.
+
+Aquí primero entendemos y después solucionamos, sin compromisos ni tecnicismos complicados. ¿Qué día y horario te quedaría mejor para pasar a verlo?`;
+      }
+
+      document.getElementById("textoWhatsApp").value = txt;
+    }
+
+    function abrirWhatsApp() {
+      const telRaw = document.getElementById("clienteTelefono").value.replace(/\D/g, "");
+      const txt = encodeURIComponent(document.getElementById("textoWhatsApp").value);
+      document.getElementById("avisoEnviado").value = "Sí";
+      guardarExpediente();
+      const phone = telRaw.length === 10 ? "52" + telRaw : telRaw;
+      const url = phone ? `https://wa.me/${phone}?text=${txt}` : `https://wa.me/?text=${txt}`;
+      window.open(url, "_blank");
+    }
+
+    function copiarTexto(id) {
+      const el = document.getElementById(id);
+      const val = el.value !== undefined ? el.value : el.textContent;
+      navigator.clipboard?.writeText(val);
+      toast("Copiado al portapapeles");
+    }
+
+    function generarReporteIA() {
+      const e = recolectarExpediente();
+      const enfoque = document.getElementById("enfoqueIA").value;
+      const srv = e.tipoServicio;
+      const qs = PREGUNTAS_POR_SERVICIO[srv] || [];
+      const ans = (e.respuestasDinamicas && e.respuestasDinamicas[srv]) || [];
+
+      const qLines = qs.map((q, i) => `- ${q}: ${ans[i] || "[Pendiente]"}`).join("\n");
+      const fotoLines = CATEGORIAS_FOTO.map(cat => {
+        const f = e.fotosActuales && e.fotosActuales[cat];
+        const st = f?.verificado ? "Verificada" : (f?.preview ? "Adjunta" : "Faltante");
+        return `- ${cat}: ${st}`;
+      }).join("\n");
+
+      const reporte = `INSTRUCCIÓN PARA LA IA:
+Analiza este expediente de Escape Network con el enfoque: "${enfoque}".
+IMPORTANTE: No inventes modelos, piezas ni conclusiones cuando falten datos o fotografías. Indica claramente qué información falta y ten en cuenta el estado físico previo registrado antes del traslado.
+
+=== EXPEDIENTE ${e.folio} ===
+Estado actual: ${e.estadoExpediente}
+Cierre / motivo: ${e.quienCierra} — ${e.motivoCierre}
+Cliente: ${e.clienteNombre || "[Sin nombre]"} | Tel: ${e.clienteTelefono || "[Sin teléfono]"}
+Domicilio / Zona: ${e.clienteDomicilio || "[Sin domicilio]"} (${e.zonaCobertura})
+Falla reportada: ${e.fallaReportada || "[No especificada]"}
+Consentimiento fotográfico: ${e.consentimiento ? "Sí" : "No marcado"}
+
+--- CUESTIONARIO (${srv}) ---
+${qLines}
+
+--- DATOS TÉCNICOS ---
+Procesador/Equipo: ${e.datoProcesador || "[No registrado]"}
+Tarjeta madre/Placa: ${e.datoMother || "[No registrado]"}
+Memoria RAM: ${e.datoRam || "[No registrado]"}
+Almacenamiento/Fuente/Red: ${e.datoExtra || "[No registrado]"}
+
+--- ESTADO FÍSICO (GOLPES / RAYONES / TRASLADO) ---
+Condición estética: ${e.estadoEstetico}
+Detalle de golpes o rayones: ${e.detalleGolpes || "[Sin detalles adicionales anotados]"}
+
+--- FOTOGRAFÍAS (9 CATEGORÍAS) ---
+${fotoLines}
+
+--- COBRO Y CIERRE ---
+Visita/traslado: $${e.importeVisita} MXN | Cobrado: $${e.importeCobrado} MXN | Estado: ${e.estadoPago}
+Observaciones: ${e.observaciones || "[Ninguna]"}
+Detalle cierre/seguimiento: ${e.detalleCierre || "[Ninguno]"}`;
+
+      document.getElementById("salidaIA").textContent = reporte;
+    }
+
+    function abrirCotizadorConectado() {
+      guardarExpediente();
+      const e = recolectarExpediente();
+      const ruta = document.getElementById("rutaCotizador").value.trim() || "https://eddietrujillom-stack.github.io/matrix-cotizador/escape_network/";
+      const marcaLev = (document.getElementById("marcaLevantamiento")?.value || "-LEV").trim();
+      const params = new URLSearchParams({
+        folio: e.folio,
+        marca_lev: marcaLev,
+        cliente: e.clienteNombre || "",
+        telefono: e.clienteTelefono || "",
+        direccion: e.clienteDomicilio || "",
+        servicio: e.tipoServicio || "",
+        abono_visita: String(e.importeCobrado || tarifas.base)
+      });
+      toast("Abriendo cotizador con folio " + e.folio + marcaLev);
+      window.open(`${ruta}?${params.toString()}`, "_blank");
+    }
+
+    function renderHistorial() {
+      const q = (document.getElementById("buscarExpediente")?.value || "").toLowerCase();
+      const totalCobrado = expedientes.reduce((acc, x) => acc + Number(x.importeCobrado || 0), 0);
+      const sinRep = expedientes.filter(x =>
+        ["Cotización rechazada", "Servicio no contratado", "Servicio no viable por Escape Network", "Visita cancelada o no concretada"].includes(x.estadoExpediente)
+      ).length;
+
+      document.getElementById("kpiTotal").textContent = expedientes.length;
+      document.getElementById("kpiCobrado").textContent = "$" + totalCobrado.toLocaleString("es-MX");
+      document.getElementById("kpiSinReparacion").textContent = sinRep;
+
+      const filtrados = expedientes.filter(x =>
+        (x.folio || "").toLowerCase().includes(q) ||
+        (x.clienteNombre || "").toLowerCase().includes(q) ||
+        (x.tipoServicio || "").toLowerCase().includes(q)
+      );
+
+      const cont = document.getElementById("listaExpedientes");
+      if (!filtrados.length) {
+        cont.innerHTML = `<p style="color:var(--muted);">No hay expedientes guardados todavía.</p>`;
+        return;
+      }
+
+      cont.innerHTML = filtrados.map(x => `
+        <div class="expediente-item">
+          <div>
+            <strong>${x.folio}</strong> — ${x.clienteNombre || "Cliente sin nombre"}<br/>
+            <span style="font-size:0.84rem; color:var(--muted);">${x.tipoServicio} · ${x.estadoExpediente} · Cobrado: $${x.importeCobrado || 0}</span>
+          </div>
+          <div style="display:flex; gap:8px;">
+            <button class="btn-outline btn-sm" onclick="cargarExpediente('${x.folio}')">Abrir / Continuar</button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function guardarTarifas() {
+      tarifas = {
+        base: Number(document.getElementById("tarifaBase").value || 300),
+        extendida: Number(document.getElementById("tarifaExtendida").value || 380),
+        personalizada: Number(document.getElementById("tarifaPersonalizada").value || 450)
+      };
+      localStorage.setItem(STORAGE_TAR, JSON.stringify(tarifas));
+      sincronizarTarifaZona();
+      toast("Tarifas guardadas");
+    }
+
+    function exportarRespaldo() {
+      const payload = { tarifas, expedientes, exportadoEn: new Date().toISOString() };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `escape-network-respaldo-${new Date().toISOString().slice(0,10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      toast("Respaldo JSON descargado");
+    }
+
+    function importarRespaldo(ev) {
+      const file = ev.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const data = JSON.parse(e.target.result);
+          if (Array.isArray(data.expedientes)) {
+            expedientes = data.expedientes;
+            localStorage.setItem(STORAGE_EXP, JSON.stringify(expedientes));
+          }
+          if (data.tarifas) {
+            tarifas = data.tarifas;
+            localStorage.setItem(STORAGE_TAR, JSON.stringify(tarifas));
+          }
+          renderHistorial();
+          toast("Respaldo importado");
+        } catch {
+          toast("Archivo JSON no válido");
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    (function init() {
+      try {
+        const savedTar = JSON.parse(localStorage.getItem(STORAGE_TAR));
+        if (savedTar) tarifas = savedTar;
+        const savedExp = JSON.parse(localStorage.getItem(STORAGE_EXP));
+        if (Array.isArray(savedExp)) expedientes = savedExp;
+      } catch {}
+
+      document.getElementById("tarifaBase").value = tarifas.base;
+      document.getElementById("tarifaExtendida").value = tarifas.extendida;
+      document.getElementById("tarifaPersonalizada").value = tarifas.personalizada;
+
+      nuevoExpediente();
+      generarTextoWhatsApp();
+      renderHistorial();
+    })();
+  </script>
+</body>
+</html>
