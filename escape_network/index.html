@@ -2261,6 +2261,7 @@
     (function aplicarDatosDesdeURL() {
       const params = new URLSearchParams(window.location.search);
       const folio = (params.get('folio') || '').trim();
+      const marcaLev = (params.get('marca_lev') || '-LEV').trim();
       const cliente = (params.get('cliente') || '').trim();
       const telefono = (params.get('telefono') || '').trim();
       const direccion = (params.get('direccion') || '').trim();
@@ -2268,6 +2269,12 @@
       const abono = (params.get('abono_visita') || '').trim();
 
       if (!folio && !cliente && !telefono && !direccion && !servicio && !abono) return;
+
+      const folioEl = document.getElementById('cot-folio');
+      if (folioEl && folio) {
+        const folioConMarca = folio.endsWith(marcaLev) ? folio : `${folio}${marcaLev}`;
+        folioEl.value = folioConMarca;
+      }
 
       const setIfEmpty = (id, val) => {
         const el = document.getElementById(id);
@@ -2281,7 +2288,7 @@
       setIfEmpty('cli-direccion', direccion);
 
       const partesRef = [];
-      if (folio) partesRef.push(`Expediente: ${folio}`);
+      if (folio) partesRef.push(`Origen levantamiento: ${folio}`);
       if (servicio) partesRef.push(`Servicio: ${servicio}`);
       if (abono && Number(abono) > 0) partesRef.push(`Visita/abono registrado: $${Number(abono)}`);
 
@@ -2297,7 +2304,7 @@
 
       if (typeof mostrarToast === 'function' && (folio || cliente)) {
         setTimeout(() => {
-          mostrarToast(`Datos cargados${folio ? ' de ' + folio : ''}`, 'info');
+          mostrarToast(`Vinculado desde levantamiento (${folio || cliente})`, 'info');
         }, 250);
       }
     })();
