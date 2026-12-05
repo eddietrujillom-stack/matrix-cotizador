@@ -616,6 +616,7 @@
           <div>
             <label>Enfoque para la IA</label>
             <select id="enfoqueIA" onchange="generarReporteIA()">
+              <option value="Mensaje WhatsApp: Confirmación de levantamiento al cliente">Mensaje WhatsApp: Confirmación de levantamiento al cliente</option>
               <option value="Diagnóstico, estado físico y detección de incompatibilidades">Diagnóstico, estado físico y detección de incompatibilidades</option>
               <option value="Comparativa de opciones por presupuesto">Comparativa de opciones por presupuesto</option>
               <option value="Ficha técnica y acta de traslado a taller">Ficha técnica y acta de traslado a taller</option>
@@ -624,10 +625,16 @@
           </div>
         </div>
 
+        <label style="display:flex; align-items:center; gap:8px; font-weight:500; margin:6px 0 12px;">
+          <input type="checkbox" id="incluirObsConfirmacion" onchange="generarReporteIA()" style="width:auto; margin:0;" />
+          Incluir observaciones y detalles físicos / golpes en el mensaje de confirmación al cliente
+        </label>
+
         <div style="display:flex; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
-          <button class="btn-primary" onclick="generarReporteIA()">Generar reporte IA</button>
-          <button class="btn-outline" onclick="copiarTexto('salidaIA')">Copiar reporte</button>
-          <button class="btn-accent" onclick="abrirCotizadorConectado()">Abrir Cotizador con este folio (-LEV)</button>
+          <button class="btn-primary" onclick="generarReporteIA()">Generar texto / orden IA</button>
+          <button class="btn-outline" onclick="copiarTexto('salidaIA')">Copiar texto</button>
+          <button class="btn-accent" onclick="enviarConfirmacionWhatsApp()">Enviar confirmación por WhatsApp</button>
+          <button class="btn-outline" onclick="abrirCotizadorConectado()">Abrir Cotizador (-LEV)</button>
         </div>
 
         <div class="mono-box" id="salidaIA">Presiona "Generar reporte IA" para armar el resumen.</div>
@@ -1066,9 +1073,49 @@ Aquí primero entendemos y después solucionamos, sin compromisos ni tecnicismos
       toast("Copiado al portapapeles");
     }
 
+function construirBorradorConfirmacionCliente(e, incluirObs) {
+      const saludo = e.clienteNombre ? `Hola ${e.clienteNombre}` : "Hola";
+      const fichaLineas = [];
+      if (e.datoProcesador) fichaLineas.push(`• Equipo / Procesador: ${e.datoProcesador}`);
+      if (e.datoMother) fichaLineas.push(`• Placa / Modelo: ${e.datoMother}`);
+      if (e.datoRam) fichaLineas.push(`• Memoria / Capacidad: ${e.datoRam}`);
+      if (e.datoExtra) fichaLineas.push(`• Almacenamiento / Fuente / Red: ${e.datoExtra}`);
+
+      const fichaTexto = fichaLineas.length
+        ? fichaLineas.join("\n")
+        : "• Ficha corta a completar con las fotos tomadas del equipo (pieza, modelo y capacidad).";
+
+      let bloqueExtra = "";
+      if (incluirObs) {
+        const extras = [];
+        if (e.estadoEstetico && e.estadoEstetico !== "Sin golpes ni rayones visibles") {
+          extras.push(`• Estado físico: ${e.estadoEstetico}${e.detalleGolpes ? ` (${e.detalleGolpes})` : ""}`);
+        } else if (e.detalleGolpes) {
+          extras.push(`• Detalle físico: ${e.detalleGolpes}`);
+        }
+        if (e.observaciones) {
+          extras.push(`• Observaciones: ${e.observaciones}`);
+        }
+        if (extras.length) {
+          bloqueExtra = `\n\nDetalles / observaciones registradas:\n${extras.join("\n")}`;
+        }
+      }
+
+      return `${saludo}, te comparto el resumen de tu levantamiento (${e.folio}) — Escape Network:
+
+Servicio: ${e.tipoServicio}
+Motivo / reporte: ${e.fallaReportada || "Revisión y evaluación"}
+
+Ficha técnica corta:
+${fichaTexto}${bloqueExtra}
+
+¿Me confirmas por favor si estos datos coinciden con tu equipo para continuar con tranquilidad? ("Primero entendemos. Después solucionamos.")`;
+    }
+
     function generarReporteIA() {
       const e = recolectarExpediente();
       const enfoque = document.getElementById("enfoqueIA").value;
+      const incluirObs = !!document.getElementById("incluirObsConfirmacion")?.checked;
       const srv = e.tipoServicio;
       const qs = PREGUNTAS_POR_SERVICIO[srv] || [];
       const ans = (e.respuestasDinamicas && e.respuestasDinamicas[srv]) || [];
@@ -1080,6 +1127,41 @@ Aquí primero entendemos y después solucionamos, sin compromisos ni tecnicismos
         const notaTxt = f?.nota ? ` (${f.nota})` : "";
         return `- ${cat}: ${st}${notaTxt}`;
       }).join("\n");
+
+      if (enfoque === "Mensaje WhatsApp: Confirmación de levantamiento al cliente") {
+        const borradorMsg = construirBorradorConfirmacionCliente(e, incluirObs);
+        const obsInstruccion = incluirObs
+          ? "SÍ incluye en el mensaje final las observaciones y el estado físico/golpes registrados (si existen)."
+          : "NO incluyas observaciones ni detalles de golpes/rayones en el mensaje final (manténlo enfocado en la confirmación de datos y ficha corta).";
+
+        const promptConfirmacion = `INSTRUCCIÓN PARA LA IA:
+Redacta un mensaje breve, claro y cordial de WhatsApp para CONFIRMACIÓN DE LEVANTAMIENTO AL CLIENTE de Escape Network ("Primero entendemos. Después solucionamos.").
+1. Toma los datos técnicos registrados y la información de las fotos del equipo que te comparto/adjunto para armar una FICHA TÉCNICA MUY CORTA (pieza, modelo y capacidad/especificación clave, en viñetas breves; si algún dato no se ve claro en la foto, indícalo como "[por confirmar en foto]").
+2. ${obsInstruccion}
+3. Cierra pidiendo amablemente al cliente su conformidad/confirmación antes de retirarnos o avanzar.
+4. Entrega el mensaje listo para copiar y pegar directo en WhatsApp.
+
+--- BORRADOR BASE DEL EXPEDIENTE (${e.folio}) ---
+${borradorMsg}
+
+--- DATOS TÉCNICOS Y CUESTIONARIO (${srv}) ---
+Procesador/Equipo: ${e.datoProcesador || "[Ver en fotos]"}
+Tarjeta madre/Placa: ${e.datoMother || "[Ver en fotos]"}
+Memoria RAM: ${e.datoRam || "[Ver en fotos]"}
+Almacenamiento/Fuente/Red: ${e.datoExtra || "[Ver en fotos]"}
+${qLines}
+
+--- ESTADO FÍSICO Y OBSERVACIONES (ACTIVADO = ${incluirObs ? "SÍ" : "NO"}) ---
+Estado físico: ${e.estadoEstetico}
+Detalle golpes/rayones: ${e.detalleGolpes || "[Ninguno]"}
+Observaciones: ${e.observaciones || "[Ninguna]"}
+
+--- CHECKLIST DE FOTOS ---
+${fotoLines}`;
+
+        document.getElementById("salidaIA").textContent = promptConfirmacion;
+        return;
+      }
 
       const reporte = `INSTRUCCIÓN PARA LA IA:
 Analiza este expediente de Escape Network con el enfoque: "${enfoque}".
@@ -1115,6 +1197,19 @@ Observaciones: ${e.observaciones || "[Ninguna]"}
 Detalle cierre/seguimiento: ${e.detalleCierre || "[Ninguno]"}`;
 
       document.getElementById("salidaIA").textContent = reporte;
+    }
+
+    function enviarConfirmacionWhatsApp() {
+      const e = recolectarExpediente();
+      const incluirObs = !!document.getElementById("incluirObsConfirmacion")?.checked;
+      const texto = construirBorradorConfirmacionCliente(e, incluirObs);
+      const telRaw = (e.clienteTelefono || "").replace(/\D/g, "");
+      const phone = telRaw.length === 10 ? "52" + telRaw : telRaw;
+      const url = phone
+        ? `https://wa.me/${phone}?text=${encodeURIComponent(texto)}`
+        : `https://wa.me/?text=${encodeURIComponent(texto)}`;
+      guardarExpediente();
+      window.open(url, "_blank");
     }
 
     function abrirCotizadorConectado() {
