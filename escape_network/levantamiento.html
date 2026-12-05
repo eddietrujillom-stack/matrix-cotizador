@@ -556,6 +556,15 @@
           <textarea id="detalleCierre" placeholder="Notas de entrega, garantía o seguimiento futuro..."></textarea>
         </div>
       </div>
+
+      <div class="card" style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px;">
+        <span style="font-size:0.86rem; color:var(--muted);">Guarda tu avance al terminar de llenar el expediente.</span>
+        <div style="display:flex; flex-wrap:wrap; gap:8px;">
+          <button class="btn-primary" onclick="guardarExpediente()">Guardar expediente</button>
+          <button class="btn-accent" onclick="cambiarTab('ia')">Ir a Reporte IA</button>
+          <button class="btn-outline" onclick="abrirCotizadorConectado()">Cotizar ahora (-LEV)</button>
+        </div>
+      </div>
     </section>
 
     <!-- TAB 2 -->
@@ -836,66 +845,47 @@
       respuestasDinamicas[srv][idx] = val;
     }
 
-    function renderFotos() {
+function renderFotos() {
       const cont = document.getElementById("listaFotos");
       let verificadas = 0;
 
       cont.innerHTML = CATEGORIAS_FOTO.map((cat, i) => {
-        const item = fotosActuales[cat] || { verificado: false, preview: "" };
-        if (item.verificado || item.preview) verificadas++;
+        const item = fotosActuales[cat] || { verificado: false, nota: "" };
+        if (item.verificado) verificadas++;
         return `
-          <div class="photo-item">
-            <div class="photo-left">
+          <div class="photo-item" style="flex-wrap:wrap;">
+            <div class="photo-left" style="flex:1; min-width:220px;">
               <input type="checkbox" ${item.verificado ? "checked" : ""} onchange="toggleFoto('${cat.replace(/'/g, "\\'")}', this.checked)" style="width:auto; margin:0;" />
-              ${item.preview ? `<img src="${item.preview}" alt="${cat}" />` : ""}
               <div>
                 <strong>${i + 1}. ${cat}</strong><br/>
-                <span style="font-size:0.78rem; color:var(--muted);">${item.verificado ? "Verificada" : (item.preview ? "Adjunta" : "Pendiente")}</span>
+                <span style="font-size:0.78rem; color:var(--muted);">${item.verificado ? "Tomada / verificada en galería" : "Pendiente de tomar"}</span>
               </div>
             </div>
-            <div>
-              <label class="btn btn-outline btn-sm" style="margin:0; cursor:pointer;">
-                Foto
-                <input type="file" accept="image/*" capture="environment" class="hidden" onchange="adjuntarFoto('${cat.replace(/'/g, "\\'")}', event)" />
-              </label>
+            <div style="flex:1; min-width:200px;">
+              <input
+                type="text"
+                style="margin:0; padding:6px 9px; font-size:0.82rem;"
+                value="${(item.nota || "").replace(/"/g, "&quot;")}"
+                placeholder="Nota rápida (opcional)..."
+                oninput="guardarNotaFoto('${cat.replace(/'/g, "\\'")}', this.value)"
+              />
             </div>
           </div>
         `;
       }).join("");
 
-      document.getElementById("fotoContador").textContent = `${verificadas} de ${CATEGORIAS_FOTO.length} fotografías verificadas`;
+      document.getElementById("fotoContador").textContent = `${verificadas} de ${CATEGORIAS_FOTO.length} tomas verificadas`;
     }
 
     function toggleFoto(cat, checked) {
-      if (!fotosActuales[cat]) fotosActuales[cat] = { verificado: false, preview: "" };
+      if (!fotosActuales[cat]) fotosActuales[cat] = { verificado: false, nota: "" };
       fotosActuales[cat].verificado = checked;
       renderFotos();
     }
 
-    function adjuntarFoto(cat, ev) {
-      const file = ev.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = function(e) {
-        const img = new Image();
-        img.onload = function() {
-          const canvas = document.createElement("canvas");
-          const maxW = 640;
-          const scale = Math.min(1, maxW / img.width);
-          canvas.width = img.width * scale;
-          canvas.height = img.height * scale;
-          const ctx = canvas.getContext("2d");
-          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-          fotosActuales[cat] = {
-            verificado: true,
-            preview: canvas.toDataURL("image/jpeg", 0.65)
-          };
-          renderFotos();
-          toast("Foto agregada: " + cat);
-        };
-        img.src = e.target.result;
-      };
-      reader.readAsDataURL(file);
+    function guardarNotaFoto(cat, nota) {
+      if (!fotosActuales[cat]) fotosActuales[cat] = { verificado: false, nota: "" };
+      fotosActuales[cat].nota = nota;
     }
 
     function actualizarBadgeEstado() {
@@ -1086,8 +1076,9 @@ Aquí primero entendemos y después solucionamos, sin compromisos ni tecnicismos
       const qLines = qs.map((q, i) => `- ${q}: ${ans[i] || "[Pendiente]"}`).join("\n");
       const fotoLines = CATEGORIAS_FOTO.map(cat => {
         const f = e.fotosActuales && e.fotosActuales[cat];
-        const st = f?.verificado ? "Verificada" : (f?.preview ? "Adjunta" : "Faltante");
-        return `- ${cat}: ${st}`;
+        const st = f?.verificado ? "Verificada en galería" : "Pendiente";
+        const notaTxt = f?.nota ? ` (${f.nota})` : "";
+        return `- ${cat}: ${st}${notaTxt}`;
       }).join("\n");
 
       const reporte = `INSTRUCCIÓN PARA LA IA:
