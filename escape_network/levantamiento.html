@@ -309,6 +309,10 @@
       </div>
       <div class="header-actions">
         <button class="btn-accent btn-sm" onclick="nuevoExpediente()">+ Nuevo expediente</button>
+        <div class="header-actions">
+  <button class="btn-accent btn-sm" onclick="nuevoExpediente()">+ Nuevo expediente</button>
+  <button class="btn-outline btn-sm" onclick="sincronizarNube()">Sincronizar nube</button>
+  <button class="btn-outline btn-sm" onclick="exportarRespaldo()">Exportar JSON</button>
         <button class="btn-outline btn-sm" onclick="exportarRespaldo()">Exportar JSON</button>
         <button class="btn-outline btn-sm" onclick="document.getElementById('importFile').click()">Importar JSON</button>
         <input type="file" id="importFile" accept=".json" class="hidden" onchange="importarRespaldo(event)" />
@@ -761,7 +765,92 @@
     let expedientes = [];
     let fotosActuales = {};
     let respuestasDinamicas = {};
+const SUPABASE_URL = "https://gpcbrtbviptvezotwkte.supabase.co/rest/v1/";
+const SUPABASE_ANON_KEY = "sb_publishable_n8uCLLnQwQ2KFB2BXoFxhA_9Dh2LVym";
 
+function nubeConfigurada() {
+  return (
+    SUPABASE_URL &&
+    SUPABASE_ANON_KEY &&
+    !SUPABASE_URL.includes("https://gpcbrtbviptvezotwkte.supabase.co/rest/v1/") &&
+    !SUPABASE_ANON_KEY.includes("sb_publishable_n8uCLLnQwQ2KFB2BXoFxhA_9Dh2LVym")
+  );
+}
+
+async function subirExpedienteNube(data) {
+  if (!nubeConfigurada() || !data.folio) return false;
+  try {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/expedientes?on_conflict=folio`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "apikey": SUPABASE_ANON_KEY,
+        "Authorization": `Bearer ${SUPABASE_ANON_KEY}`,
+        "Prefer": "resolution=merge-duplicates,return=minimal"
+      },
+      body: JSON.stringify({
+        folio: data.folio,
+        actualizado_en: new Date().toISOString(),
+        datos: data
+      })
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
+async function sincronizarNube() {
+  if (!nubeConfigurada()) {
+    toast("Configura primero tu URL y llave de Supabase en el código");
+    return;
+  }
+  toast("Sincronizando con la nube...");
+  try {
+    for (const exp of expedientes) {
+      if (exp && exp.folio) {
+        await subirExpedienteNube(exp);
+      }
+    }
+
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/expedientes?select=folio,actualizado_en,datos&order=actualizado_en.desc`, {
+      headers: {
+        "apikey": SUPABASE_ANON_KEY,
+        "Authorization": `Bearer ${SUPABASE_ANON_KEY}`
+      }
+    });
+    if (!res.ok) {
+      toast("No se pudo leer la nube (revisa URL, llave o tabla)");
+      return;
+    }
+    const filas = await res.json();
+    const mapa = new Map();
+
+    expedientes.forEach(e => {
+      if (e && e.folio) mapa.set(e.folio, e);
+    });
+
+    filas.forEach(fila => {
+      if (fila && fila.datos && fila.datos.folio) {
+        const actual = mapa.get(fila.datos.folio);
+        const tNube = new Date(fila.actualizado_en || fila.datos.actualizadoEn || 0).getTime();
+        const tLocal = new Date(actual?.actualizadoEn || 0).getTime();
+        if (!actual || tNube >= tLocal) {
+          mapa.set(fila.datos.folio, fila.datos);
+        }
+      }
+    });
+
+    expedientes = Array.from(mapa.values()).sort((a, b) =>
+      new Date(b.actualizadoEn || 0) - new Date(a.actualizadoEn || 0)
+    );
+    localStorage.setItem(STORAGE_EXP, JSON.stringify(expedientes));
+    renderHistorial();
+    toast("Nube sincronizada correctamente");
+  } catch {
+    toast("Error de conexión al sincronizar");
+  }
+}
     function toast(msg) {
       const el = document.getElementById("toast");
       el.textContent = msg;
@@ -980,7 +1069,9 @@ function renderFotos() {
 
       try {
         localStorage.setItem(STORAGE_EXP, JSON.stringify(expedientes));
-        toast(`Guardado ${data.folio}`);
+        subirExpedienteNube(data).then(ok => {
+          toast(ok ? `Guardado y sincronizado: ${data.folio}` : `Guardado local: ${data.folio}`);
+        });
       } catch (e) {
         toast("Guardado en sesión (si hay muchas fotos, usa Exportar JSON)");
       }
