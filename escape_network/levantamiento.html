@@ -304,7 +304,7 @@
   <header>
     <div class="header-inner">
       <div class="brand">
-        <h1>ESCAPE <span>MÉRIDA</span> NETWORK</h1>
+        <h1>ESCAPE <span>NETWORK</span></h1>
         <p>"Primero entendemos. Después solucionamos."</p>
       </div>
       <div class="header-actions">
@@ -422,24 +422,35 @@
           <div id="preguntasDinamicas"></div>
 
           <h3>Datos técnicos del equipo</h3>
+          <label>Tipo de equipo</label>
+          <select id="tipoEquipo" onchange="adaptarCamposEquipo()">
+            <option value="Laptop / Portátil">Laptop / Portátil (sin abrir en sitio)</option>
+            <option value="PC de escritorio">PC de escritorio</option>
+            <option value="All-in-One">All-in-One</option>
+            <option value="Cámaras / Red / Otro">Cámaras / Red / Otro equipo</option>
+          </select>
+
           <div class="grid-2">
             <div>
-              <label>Procesador / Equipo / Modelo</label>
-              <input type="text" id="datoProcesador" placeholder="Ej. Ryzen 5 5600 / Laptop..." />
+              <label id="lblDato1">Marca, modelo y serie (etiqueta inferior)</label>
+              <input type="text" id="datoProcesador" placeholder="Ej. Lenovo IdeaPad 3 15ITL6 | S/N..." />
             </div>
             <div>
-              <label>Tarjeta madre / Placa / Sistema</label>
-              <input type="text" id="datoMother" placeholder="Ej. B550M / Marca y modelo" />
+              <label id="lblDato2">Procesador / Sistema / Placa</label>
+              <input type="text" id="datoMother" placeholder="Ej. Core i5 11va Gen / Windows 11" />
             </div>
             <div>
-              <label>Memoria RAM / Capacidad</label>
-              <input type="text" id="datoRam" placeholder="Ej. 16 GB DDR4" />
+              <label id="lblDato3">Memoria RAM / Almacenamiento</label>
+              <input type="text" id="datoRam" placeholder="Ej. 8 GB RAM / SSD 512 GB (según sistema o etiqueta)" />
             </div>
             <div>
-              <label>Almacenamiento / Fuente / Red</label>
-              <input type="text" id="datoExtra" placeholder="Ej. NVMe 500GB + PSU 550W" />
+              <label id="lblDato4">Estado de pantalla, teclado y bisagras</label>
+              <input type="text" id="datoExtra" placeholder="Ej. Pantalla sin líneas ni manchas, bisagras firmes" />
             </div>
           </div>
+
+          <label>Cables, cargador y accesorios entregados / revisados</label>
+          <input type="text" id="cablesAccesorios" placeholder="Ej. Cargador original 65W con cable de corriente, funda, mouse USB (o ninguno)" />
 
           <div class="damage-box">
             <h3 style="margin-top:0;">Golpes, rayones o detalles físicos (traslado a taller)</h3>
@@ -695,15 +706,15 @@
 
   <script>
     const CATEGORIAS_FOTO = [
-      "Vista general del equipo",
-      "Tarjeta madre y modelo",
-      "Fuente de poder: etiqueta completa",
-      "Tarjeta gráfica actual",
-      "Memorias RAM y etiquetas",
-      "Gabinete y espacio disponible",
-      "Monitor: marca y modelo",
-      "Conexiones y cableado",
-      "Golpes, rayones o detalles físicos (traslado)"
+      "Vista general del equipo (tapa / gabinete)",
+      "Etiqueta inferior o trasera (marca, modelo y serie)",
+      "Pantalla encendida o superficie (sin rayas ni manchas)",
+      "Teclado, touchpad, bisagras o interior (si aplica)",
+      "Fuente de poder / cargador (etiqueta de voltaje y watts)",
+      "Componentes internos: placa, RAM o gráfica (si se abre)",
+      "Puertos, conexiones y cableado",
+      "Accesorios entregados (cargador, cables, adaptadores)",
+      "Golpes, rayones o detalles físicos previos (traslado)"
     ];
 
     const PREGUNTAS_POR_SERVICIO = {
@@ -795,6 +806,9 @@
       document.getElementById("avisoEnviado").value = "No";
       document.getElementById("confirmacionCliente").value = "Pendiente";
       document.getElementById("tipoServicio").value = "Actualización de PC";
+      document.getElementById("tipoEquipo").value = "Laptop / Portátil";
+      adaptarCamposEquipo();
+      document.getElementById("cablesAccesorios").value = "";
       document.getElementById("datoProcesador").value = "";
       document.getElementById("datoMother").value = "";
       document.getElementById("datoRam").value = "";
@@ -831,7 +845,22 @@
       if (z === "base") document.getElementById("varianteMensaje").value = "base";
       else if (z === "extendida") document.getElementById("varianteMensaje").value = "extendida";
     }
-
+function adaptarCamposEquipo() {
+      const tipo = document.getElementById("tipoEquipo").value;
+      const esLaptop = tipo === "Laptop / Portátil" || tipo === "All-in-One";
+      document.getElementById("lblDato1").textContent = esLaptop
+        ? "Marca, modelo y serie (etiqueta inferior)"
+        : "Procesador / Equipo / Modelo";
+      document.getElementById("lblDato2").textContent = esLaptop
+        ? "Procesador / Sistema operativo"
+        : "Tarjeta madre / Placa / Sistema";
+      document.getElementById("lblDato3").textContent = esLaptop
+        ? "Memoria RAM / Almacenamiento (sistema o etiqueta)"
+        : "Memoria RAM / Capacidad";
+      document.getElementById("lblDato4").textContent = esLaptop
+        ? "Estado de pantalla, teclado y bisagras"
+        : "Almacenamiento / Fuente / Red";
+    }
     function renderPreguntasServicio() {
       const srv = document.getElementById("tipoServicio").value;
       const preguntas = PREGUNTAS_POR_SERVICIO[srv] || [];
@@ -919,6 +948,8 @@ function renderFotos() {
         avisoEnviado: document.getElementById("avisoEnviado").value,
         confirmacionCliente: document.getElementById("confirmacionCliente").value,
         tipoServicio: document.getElementById("tipoServicio").value,
+        tipoEquipo: document.getElementById("tipoEquipo").value,
+        cablesAccesorios: document.getElementById("cablesAccesorios").value.trim(),
         respuestasDinamicas,
         datoProcesador: document.getElementById("datoProcesador").value.trim(),
         datoMother: document.getElementById("datoMother").value.trim(),
@@ -971,6 +1002,9 @@ function renderFotos() {
       document.getElementById("avisoEnviado").value = e.avisoEnviado || "No";
       document.getElementById("confirmacionCliente").value = e.confirmacionCliente || "Pendiente";
       document.getElementById("tipoServicio").value = e.tipoServicio || "Actualización de PC";
+      document.getElementById("tipoEquipo").value = e.tipoEquipo || "Laptop / Portátil";
+      adaptarCamposEquipo();
+      document.getElementById("cablesAccesorios").value = e.cablesAccesorios || "";
       respuestasDinamicas = e.respuestasDinamicas || {};
       renderPreguntasServicio();
 
@@ -1080,6 +1114,7 @@ function construirBorradorConfirmacionCliente(e, incluirObs) {
       if (e.datoMother) fichaLineas.push(`• Placa / Modelo: ${e.datoMother}`);
       if (e.datoRam) fichaLineas.push(`• Memoria / Capacidad: ${e.datoRam}`);
       if (e.datoExtra) fichaLineas.push(`• Almacenamiento / Fuente / Red: ${e.datoExtra}`);
+  if (e.cablesAccesorios) fichaLineas.push(`• Cables / accesorios: ${e.cablesAccesorios}`);
 
       const fichaTexto = fichaLineas.length
         ? fichaLineas.join("\n")
@@ -1103,7 +1138,7 @@ function construirBorradorConfirmacionCliente(e, incluirObs) {
 
       return `${saludo}, te comparto el resumen de tu levantamiento (${e.folio}) — Escape Network:
 
-Servicio: ${e.tipoServicio}
+Equipo: ${e.tipoEquipo || "Equipo"} | Servicio: ${e.tipoServicio}
 Motivo / reporte: ${e.fallaReportada || "Revisión y evaluación"}
 
 Ficha técnica corta:
@@ -1145,11 +1180,13 @@ Redacta un mensaje breve, claro y cordial de WhatsApp para CONFIRMACIÓN DE LEVA
 ${borradorMsg}
 
 --- DATOS TÉCNICOS Y CUESTIONARIO (${srv}) ---
+Tipo de equipo: ${e.tipoEquipo || "[No especificado]"}
 Procesador/Equipo: ${e.datoProcesador || "[Ver en fotos]"}
 Tarjeta madre/Placa: ${e.datoMother || "[Ver en fotos]"}
 Memoria RAM: ${e.datoRam || "[Ver en fotos]"}
 Almacenamiento/Fuente/Red: ${e.datoExtra || "[Ver en fotos]"}
 ${qLines}
+Cables y accesorios: ${e.cablesAccesorios || "[Ninguno registrado]"}
 
 --- ESTADO FÍSICO Y OBSERVACIONES (ACTIVADO = ${incluirObs ? "SÍ" : "NO"}) ---
 Estado físico: ${e.estadoEstetico}
