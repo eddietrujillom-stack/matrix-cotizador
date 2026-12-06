@@ -774,80 +774,86 @@ function nubeConfigurada() {
       );
     }
 
-async function subirExpedienteNube(data) {
-  if (!nubeConfigurada() || !data.folio) return false;
-  try {
-    const res = await fetch(`${SUPABASE_URL}/rest/v1/expedientes?on_conflict=folio`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "apikey": SUPABASE_ANON_KEY,
-        "Authorization": `Bearer ${SUPABASE_ANON_KEY}`,
-        "Prefer": "resolution=merge-duplicates,return=minimal"
-      },
-      body: JSON.stringify({
-        folio: data.folio,
-        actualizado_en: new Date().toISOString(),
-        datos: data
-      })
-    });
-    return res.ok;
-  } catch {
-    return false;
-  }
-}
+function obtenerHeadersSupabase(incluirEscritura = false) {
+      const headers = {
+        "apikey": SUPABASE_ANON_KEY
+      };
+      if (SUPABASE_ANON_KEY.startsWith("eyJ")) {
+        headers["Authorization"] = `Bearer ${SUPABASE_ANON_KEY}`;
+      }
+      if (incluirEscritura) {
+        headers["Content-Type"] = "application/json";
+        headers["Prefer"] = "resolution=merge-duplicates,return=minimal";
+      }
+      return headers;
+    }
 
-async function sincronizarNube() {
-  if (!nubeConfigurada()) {
-    toast("Configura primero tu URL y llave de Supabase en el código");
-    return;
-  }
-  toast("Sincronizando con la nube...");
-  try {
-    for (const exp of expedientes) {
-      if (exp && exp.folio) {
-        await subirExpedienteNube(exp);
+    async function subirExpedienteNube(data) {
+      if (!nubeConfigurada() || !data.folio) return false;
+      try {
+        const res = await fetch(`${SUPABASE_URL}/rest/v1/expedientes?on_conflict=folio`, {
+          method: "POST",
+          headers: obtenerHeadersSupabase(true),
+          body: JSON.stringify({
+            folio: data.folio,
+            actualizado_en: new Date().toISOString(),
+            datos: data
+          })
+        });
+        return res.ok;
+      } catch {
+        return false;
       }
     }
 
-    const res = await fetch(`${SUPABASE_URL}/rest/v1/expedientes?select=folio,actualizado_en,datos&order=actualizado_en.desc`, {
-      headers: {
-        "apikey": SUPABASE_ANON_KEY,
-        "Authorization": `Bearer ${SUPABASE_ANON_KEY}`
+    async function sincronizarNube() {
+      if (!nubeConfigurada()) {
+        toast("Configura primero tu URL y llave de Supabase en el código");
+        return;
       }
-    });
-    if (!res.ok) {
-      toast("No se pudo leer la nube (revisa URL, llave o tabla)");
-      return;
-    }
-    const filas = await res.json();
-    const mapa = new Map();
-
-    expedientes.forEach(e => {
-      if (e && e.folio) mapa.set(e.folio, e);
-    });
-
-    filas.forEach(fila => {
-      if (fila && fila.datos && fila.datos.folio) {
-        const actual = mapa.get(fila.datos.folio);
-        const tNube = new Date(fila.actualizado_en || fila.datos.actualizadoEn || 0).getTime();
-        const tLocal = new Date(actual?.actualizadoEn || 0).getTime();
-        if (!actual || tNube >= tLocal) {
-          mapa.set(fila.datos.folio, fila.datos);
+      toast("Sincronizando con la nube...");
+      try {
+        for (const exp of expedientes) {
+          if (exp && exp.folio) {
+            await subirExpedienteNube(exp);
+          }
         }
-      }
-    });
 
-    expedientes = Array.from(mapa.values()).sort((a, b) =>
-      new Date(b.actualizadoEn || 0) - new Date(a.actualizadoEn || 0)
-    );
-    localStorage.setItem(STORAGE_EXP, JSON.stringify(expedientes));
-    renderHistorial();
-    toast("Nube sincronizada correctamente");
-  } catch {
-    toast("Error de conexión al sincronizar");
-  }
-}
+        const res = await fetch(`${SUPABASE_URL}/rest/v1/expedientes?select=folio,actualizado_en,datos&order=actualizado_en.desc`, {
+          headers: obtenerHeadersSupabase(false)
+        });
+        if (!res.ok) {
+          toast("No se pudo leer la nube (revisa URL, llave o tabla)");
+          return;
+        }
+        const filas = await res.json();
+        const mapa = new Map();
+
+        expedientes.forEach(e => {
+          if (e && e.folio) mapa.set(e.folio, e);
+        });
+
+        filas.forEach(fila => {
+          if (fila && fila.datos && fila.datos.folio) {
+            const actual = mapa.get(fila.datos.folio);
+            const tNube = new Date(fila.actualizado_en || fila.datos.actualizadoEn || 0).getTime();
+            const tLocal = new Date(actual?.actualizadoEn || 0).getTime();
+            if (!actual || tNube >= tLocal) {
+              mapa.set(fila.datos.folio, fila.datos);
+            }
+          }
+        });
+
+        expedientes = Array.from(mapa.values()).sort((a, b) =>
+          new Date(b.actualizadoEn || 0) - new Date(a.actualizadoEn || 0)
+        );
+        localStorage.setItem(STORAGE_EXP, JSON.stringify(expedientes));
+        renderHistorial();
+        toast("Nube sincronizada correctamente");
+      } catch {
+        toast("Error de conexión al sincronizar");
+      }
+    }
     function toast(msg) {
       const el = document.getElementById("toast");
       el.textContent = msg;
