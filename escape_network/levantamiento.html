@@ -309,10 +309,7 @@
       </div>
       <div class="header-actions">
         <button class="btn-accent btn-sm" onclick="nuevoExpediente()">+ Nuevo expediente</button>
-        <div class="header-actions">
-  <button class="btn-accent btn-sm" onclick="nuevoExpediente()">+ Nuevo expediente</button>
-  <button class="btn-outline btn-sm" onclick="sincronizarNube()">Sincronizar nube</button>
-  <button class="btn-outline btn-sm" onclick="exportarRespaldo()">Exportar JSON</button>
+        <button class="btn-outline btn-sm" onclick="sincronizarNube()">Sincronizar nube</button>
         <button class="btn-outline btn-sm" onclick="exportarRespaldo()">Exportar JSON</button>
         <button class="btn-outline btn-sm" onclick="document.getElementById('importFile').click()">Importar JSON</button>
         <input type="file" id="importFile" accept=".json" class="hidden" onchange="importarRespaldo(event)" />
@@ -765,17 +762,17 @@
     let expedientes = [];
     let fotosActuales = {};
     let respuestasDinamicas = {};
-const SUPABASE_URL = "https://gpcbrtbviptvezotwkte.supabase.co/rest/v1/";
+const SUPABASE_URL = "https://gpcbrtbviptvezotwkte.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_n8uCLLnQwQ2KFB2BXoFxhA_9Dh2LVym";
 
 function nubeConfigurada() {
-  return (
-    SUPABASE_URL &&
-    SUPABASE_ANON_KEY &&
-    !SUPABASE_URL.includes("https://gpcbrtbviptvezotwkte.supabase.co/rest/v1/") &&
-    !SUPABASE_ANON_KEY.includes("sb_publishable_n8uCLLnQwQ2KFB2BXoFxhA_9Dh2LVym")
-  );
-}
+      return Boolean(
+        SUPABASE_URL &&
+        SUPABASE_ANON_KEY &&
+        !SUPABASE_URL.includes("PEGA_AQUI") &&
+        !SUPABASE_ANON_KEY.includes("PEGA_AQUI")
+      );
+    }
 
 async function subirExpedienteNube(data) {
   if (!nubeConfigurada() || !data.folio) return false;
