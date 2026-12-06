@@ -776,16 +776,15 @@ function nubeConfigurada() {
 
 function obtenerHeadersSupabase(incluirEscritura = false) {
       const headers = {
-        "apikey": SUPABASE_ANON_KEY
+        "apikey": SUPABASE_ANON_KEY,
+        "Authorization": `Bearer ${SUPABASE_ANON_KEY}`
       };
-      if (SUPABASE_ANON_KEY.startsWith("eyJ")) {
-        headers["Authorization"] = `Bearer ${SUPABASE_ANON_KEY}`;
-      }
       if (incluirEscritura) {
         headers["Content-Type"] = "application/json";
         headers["Prefer"] = "resolution=merge-duplicates,return=minimal";
       }
       return headers;
+    }
     }
 
     async function subirExpedienteNube(data) {
