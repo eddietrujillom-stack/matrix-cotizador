@@ -421,19 +421,64 @@
           </select>
 
           <div id="preguntasDinamicas"></div>
-<div style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:10px; padding:12px; margin-bottom:14px;">
-  <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px; flex-wrap:wrap;">
-    <label for="fichaIAInput" style="margin:0; font-weight:700;">Pegar resumen / ficha técnica de la IA</label>
-    <div style="display:flex; gap:6px; flex-wrap:wrap;">
-      <button type="button" id="btnCopyPromptIA" onclick="copiarPromptIA()">P-AI Copy</button>
-      <button type="button" onclick="autollenarDesdeFichaIA()">Autollenar formulario</button>
+<div id="apartado3ReporteIA" style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:10px; padding:12px; margin-bottom:14px;">
+  <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
+    <strong>Reporte IA, Mensajes y Cotizador</strong>
+    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+      <button
+        type="button"
+        id="btnGenerarOrdenIA"
+        onclick="generarOrdenIA(this)"
+        style="background:#dc2626; color:#ffffff; border:none; border-radius:8px; padding:8px 14px; font-weight:700; cursor:pointer;"
+      >
+        Generar orden IA
+      </button>
+      <button
+        type="button"
+        onclick="irACotizadorDesdeLEV()"
+        style="background:#0f172a; color:#ffffff; border:none; border-radius:8px; padding:8px 14px; font-weight:600; cursor:pointer;"
+      >
+        Mandar a Cotización (COT)
+      </button>
     </div>
   </div>
 
-  <textarea id="fichaIAInput" rows="6" placeholder="Pega aquí el texto que te entrega la IA tras revisar las fotos..."></textarea>
-  <small style="display:block; margin-top:6px; color:#475569;">
-    1. Pulsa <strong>P-AI Copy</strong> y pégalo con tus fotos en la IA. 2. Pega aquí la respuesta y pulsa <strong>Autollenar formulario</strong>.
-  </small>
+  <div style="margin-bottom:10px;">
+    <small style="display:block; font-weight:700; color:#334155; margin-bottom:6px;">
+      Mensajes para el cliente
+    </small>
+    <div style="display:flex; gap:6px; flex-wrap:wrap;">
+      <button type="button" onclick="accionFlujo('msg_visita', this)">Visita / Levantamiento</button>
+      <button type="button" onclick="accionFlujo('msg_traslado', this)">Traslado a taller</button>
+      <button type="button" onclick="accionFlujo('msg_retorno', this)">Retorno y entrega</button>
+    </div>
+  </div>
+
+  <div style="margin-bottom:10px;">
+    <small style="display:block; font-weight:700; color:#334155; margin-bottom:6px;">
+      Apoyo interno de taller (IA)
+    </small>
+    <div style="display:flex; gap:6px; flex-wrap:wrap;">
+      <button type="button" onclick="accionFlujo('taller_diagnostico', this)">Diagnóstico e incompatibilidades</button>
+      <button type="button" onclick="accionFlujo('taller_comparativa', this)">Comparativa por presupuesto</button>
+      <button type="button" onclick="accionFlujo('taller_base_cot', this)">Base cotización (Mat / MO / $300)</button>
+    </div>
+  </div>
+
+  <div style="margin-bottom:10px;">
+    <small style="display:block; font-weight:700; color:#334155; margin-bottom:6px;">
+      Reporte simple
+    </small>
+    <div style="display:flex; gap:6px; flex-wrap:wrap;">
+      <button type="button" onclick="copiarReporteSimple(this)">Copiar reporte simple</button>
+      <button type="button" onclick="imprimirReporteSimple()">Imprimir / Guardar PDF</button>
+    </div>
+  </div>
+
+  <textarea id="fichaIAInput" rows="4" style="width:100%; box-sizing:border-box;" placeholder="Pega aquí el texto que te entrega la IA tras revisar las fotos..."></textarea>
+  <div style="margin-top:6px;">
+    <button type="button" onclick="autollenarDesdeFichaIA()">Autollenar formulario</button>
+  </div>
 </div>
           <h3>Datos técnicos del equipo</h3>
           <label>Tipo de equipo</label>
@@ -1598,6 +1643,206 @@ function autollenarDesdeFichaIA() {
       obsActual.value = resumenObs;
     }
   }
+}
+function leerCampoLEV(ids) {
+  for (const id of ids) {
+    const el = document.getElementById(id) || document.querySelector(`[name="${id}"]`);
+    if (el && String(el.value || '').trim()) {
+      return String(el.value).trim();
+    }
+  }
+  return '';
+}
+
+function obtenerDatosLEV() {
+  const folio = leerCampoLEV(['folioLEV', 'folio', 'codigoFolio']) || ('LEV-' + Date.now().toString().slice(-6));
+  const clienteNombre = leerCampoLEV(['clienteNombre', 'nombreCliente', 'cliente', 'nombre']);
+  const clienteTelefono = leerCampoLEV(['clienteTelefono', 'telefonoCliente', 'telefono', 'whatsapp']);
+  const clienteCorreo = leerCampoLEV(['clienteCorreo', 'correoCliente', 'email', 'correo']);
+  const clienteZona = leerCampoLEV(['clienteZona', 'direccionCliente', 'direccion', 'colonia']);
+
+  const tipoEquipo = leerCampoLEV(['tipoEquipo']) || 'Equipo por confirmar';
+  const equipoSerie = leerCampoLEV(['datoProcesador']) || 'No especificado';
+  const cpuPlaca = leerCampoLEV(['datoMother']) || 'No especificado';
+  const ramAlm = leerCampoLEV(['datoRam']) || 'No especificado';
+  const extraFuente = leerCampoLEV(['datoExtra']) || 'No especificado';
+  const observaciones = leerCampoLEV(['observaciones']) || 'Revisión general';
+  const fichaIA = leerCampoLEV(['fichaIAInput']);
+
+  return {
+    folio,
+    cliente: {
+      nombre: clienteNombre,
+      telefono: clienteTelefono,
+      correo: clienteCorreo,
+      zona: clienteZona
+    },
+    equipo: {
+      tipo: tipoEquipo,
+      equipoSerie,
+      cpuPlaca,
+      ramAlm,
+      extraFuente,
+      observaciones,
+      fichaIA
+    },
+    actualizadoEn: new Date().toISOString()
+  };
+}
+
+function copiarAlPortapapelesLEV(texto, botonEl, etiquetaExito = '¡Copiado!') {
+  let copiado = false;
+  const temp = document.createElement('textarea');
+  temp.value = texto;
+  temp.setAttribute('readonly', '');
+  temp.style.position = 'fixed';
+  temp.style.top = '0';
+  temp.style.left = '-9999px';
+  document.body.appendChild(temp);
+  temp.focus();
+  temp.select();
+  temp.setSelectionRange(0, temp.value.length);
+
+  try {
+    copiado = document.execCommand('copy');
+  } catch (e) {
+    copiado = false;
+  }
+  document.body.removeChild(temp);
+
+  if (!copiado && navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(texto).catch(() => {});
+  }
+
+  if (botonEl) {
+    const original = botonEl.textContent;
+    botonEl.textContent = etiquetaExito;
+    setTimeout(() => {
+      botonEl.textContent = original;
+    }, 1800);
+  }
+}
+
+function generarOrdenIA(botonEl) {
+  const d = obtenerDatosLEV();
+  const enfoqueEl =
+    document.getElementById('enfoqueIA') ||
+    document.querySelector('[name="enfoqueIA"]') ||
+    document.querySelector('select[id*="enfoque" i]');
+
+  const enfoque = enfoqueEl
+    ? (enfoqueEl.tagName === 'SELECT'
+        ? (enfoqueEl.options[enfoqueEl.selectedIndex]?.text || enfoqueEl.value)
+        : enfoqueEl.value)
+    : 'Levantamiento técnico general';
+
+  const orden = [
+    'Analiza las fotografías y datos del equipo y devuelve la ficha técnica corta.',
+    `Folio: ${d.folio} | Enfoque para la IA: ${enfoque}`,
+    `Cliente: ${d.cliente.nombre || '[No registrado]'}`,
+    `Equipo: ${d.equipo.tipo} | Detalle: ${d.equipo.equipoSerie}`,
+    `CPU / Placa: ${d.equipo.cpuPlaca}`,
+    `RAM / Almacenamiento: ${d.equipo.ramAlm}`,
+    `Fuente / Extra: ${d.equipo.extraFuente}`,
+    `Observaciones: ${d.equipo.observaciones}`,
+    d.equipo.fichaIA ? `Notas previas:\n${d.equipo.fichaIA}` : ''
+  ].filter(Boolean).join('\n');
+
+  copiarAlPortapapelesLEV(orden, botonEl, '¡Orden IA copiada!');
+}
+
+function accionFlujo(tipo, botonEl) {
+  const d = obtenerDatosLEV();
+  const nombre = d.cliente.nombre || 'cliente';
+
+  const bloques = {
+    msg_visita: [
+      `Hola ${nombre}, te comparto la confirmación de tu levantamiento (Folio ${d.folio}).`,
+      `Equipo revisado: ${d.equipo.tipo} — ${d.equipo.equipoSerie}.`,
+      `Estado / observaciones iniciales: ${d.equipo.observaciones}.`,
+      'Primero entendemos, después solucionamos. Quedo a tus órdenes para cualquier duda.'
+    ].join('\n'),
+
+    msg_traslado: [
+      `Hola ${nombre}, te confirmo el traslado a taller de tu equipo (${d.equipo.equipoSerie}) bajo el folio ${d.folio}.`,
+      `Datos registrados: ${d.equipo.cpuPlaca} | ${d.equipo.ramAlm} | ${d.equipo.extraFuente}.`,
+      `Motivo / condiciones: ${d.equipo.observaciones}.`,
+      'Te mantengo al tanto conforme avance la revisión en taller.'
+    ].join('\n'),
+
+    msg_retorno: [
+      `Hola ${nombre}, te aviso que tu equipo (${d.equipo.equipoSerie}, folio ${d.folio}) ya está listo para retorno / entrega.`,
+      `Resumen de cierre: ${d.equipo.observaciones}.`,
+      'Cualquier duda o seguimiento posterior, aquí seguimos.'
+    ].join('\n'),
+
+    taller_diagnostico: [
+      'Genera diagnóstico técnico interno, evaluación de estado físico y detección de incompatibilidades o cuellos de botella.',
+      `Folio: ${d.folio} | Equipo: ${d.equipo.tipo} (${d.equipo.equipoSerie})`,
+      `Placa/CPU: ${d.equipo.cpuPlaca} | RAM/Alm: ${d.equipo.ramAlm} | Fuente/Extra: ${d.equipo.extraFuente}`,
+      `Observaciones: ${d.equipo.observaciones}`
+    ].join('\n'),
+
+    taller_comparativa: [
+      'Genera una comparativa de opciones de trabajo por presupuesto (Básica / Funcional, Recomendada / Óptima y Completa) para uso interno de taller y cotización.',
+      `Folio: ${d.folio} | Equipo: ${d.equipo.equipoSerie}`,
+      `Especificaciones: ${d.equipo.cpuPlaca} | ${d.equipo.ramAlm} | ${d.equipo.extraFuente}`,
+      `Observaciones: ${d.equipo.observaciones}`
+    ].join('\n'),
+
+    taller_base_cot: [
+      'Arma la base interna para cotización considerando: diagnóstico/hallazgos, materiales necesarios, mano de obra y el abono inicial de $300 MXN.',
+      `Folio: ${d.folio} | Cliente: ${nombre}`,
+      `Equipo: ${d.equipo.equipoSerie} (${d.equipo.cpuPlaca} | ${d.equipo.ramAlm} | ${d.equipo.extraFuente})`,
+      `Notas: ${d.equipo.observaciones}`
+    ].join('\n')
+  };
+
+  copiarAlPortapapelesLEV(bloques[tipo] || '', botonEl, '¡Copiado!');
+}
+
+function armarReporteSimpleTexto() {
+  const d = obtenerDatosLEV();
+  return [
+    '=== REPORTE SIMPLE — ESCAPE NETWORK ===',
+    `Folio: ${d.folio}`,
+    `Cliente: ${d.cliente.nombre || '-'} | Tel: ${d.cliente.telefono || '-'}`,
+    `Equipo: ${d.equipo.tipo} — ${d.equipo.equipoSerie}`,
+    `CPU / Placa: ${d.equipo.cpuPlaca}`,
+    `RAM / Almacenamiento: ${d.equipo.ramAlm}`,
+    `Fuente / Extra: ${d.equipo.extraFuente}`,
+    `Observaciones: ${d.equipo.observaciones}`
+  ].join('\n');
+}
+
+function copiarReporteSimple(botonEl) {
+  copiarAlPortapapelesLEV(armarReporteSimpleTexto(), botonEl, '¡Reporte copiado!');
+}
+
+function imprimirReporteSimple() {
+  const texto = armarReporteSimpleTexto().replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const win = window.open('', '_blank', 'width=720,height=600');
+  if (!win) return;
+  win.document.write(`
+    <html>
+      <head><title>Reporte Simple</title></head>
+      <body style="font-family: Arial, sans-serif; padding: 24px; line-height: 1.5;">
+        <pre style="white-space: pre-wrap; font-family: inherit;">${texto}</pre>
+        <script>window.print();</script>
+      </body>
+    </html>
+  `);
+  win.document.close();
+}
+
+function irACotizadorDesdeLEV() {
+  const d = obtenerDatosLEV();
+  const registros = JSON.parse(localStorage.getItem('escape_net_registros_v1') || '{}');
+  registros[d.folio] = d;
+  localStorage.setItem('escape_net_registros_v1', JSON.stringify(registros));
+  localStorage.setItem('escape_net_activo_folio', d.folio);
+
+  window.location.href = `index.html?folio=${encodeURIComponent(d.folio)}`;
 }    
   </script>
 </body>
