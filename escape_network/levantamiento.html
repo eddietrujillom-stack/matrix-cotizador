@@ -1454,7 +1454,16 @@ Detalle cierre/seguimiento: ${e.detalleCierre || "[Ninguno]"}`;
       document.getElementById("tarifaExtendida").value = tarifas.extendida;
       document.getElementById("tarifaPersonalizada").value = tarifas.personalizada;
 
+      (async function iniciarApp() {
+      if (typeof nubeConfigurada === "function" && nubeConfigurada() && typeof sincronizarNube === "function") {
+        try {
+          await sincronizarNube(true);
+        } catch (err) {
+          console.warn("Arranque offline o sin sync inicial:", err);
+        }
+      }
       nuevoExpediente();
+    })();nuevoExpediente();
       generarTextoWhatsApp();
       renderHistorial();
     })();
