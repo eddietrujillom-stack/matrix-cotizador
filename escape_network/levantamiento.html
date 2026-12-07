@@ -421,7 +421,16 @@
           </select>
 
           <div id="preguntasDinamicas"></div>
-
+<div style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:10px; padding:12px; margin-bottom:14px;">
+  <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px; flex-wrap:wrap;">
+    <label for="fichaIAInput" style="margin:0; font-weight:700;">Pegar resumen / ficha técnica de la IA</label>
+    <button type="button" onclick="autollenarDesdeFichaIA()">Autollenar formulario</button>
+  </div>
+  <textarea id="fichaIAInput" rows="6" placeholder="Pega aquí el texto que te entrega la IA tras revisar las fotos..."></textarea>
+  <small style="display:block; margin-top:6px; color:#475569;">
+    Llena los campos técnicos y de observaciones al instante, y conserva la ficha para enviarla al cliente.
+  </small>
+</div>
           <h3>Datos técnicos del equipo</h3>
           <label>Tipo de equipo</label>
           <select id="tipoEquipo" onchange="adaptarCamposEquipo()">
