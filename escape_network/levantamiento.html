@@ -1843,7 +1843,23 @@ function irACotizadorDesdeLEV() {
   localStorage.setItem('escape_net_activo_folio', d.folio);
 
   window.location.href = `index.html?folio=${encodeURIComponent(d.folio)}`;
-}    
+}   
+function cambiarTab(nombreTab) {
+  const tabs = ['expediente', 'whatsapp', 'ia', 'historial', 'tarifas'];
+
+  tabs.forEach((id) => {
+    const seccion = document.getElementById('tab-' + id);
+    if (seccion) {
+      seccion.classList.toggle('hidden', id !== nombreTab);
+      seccion.style.display = (id === nombreTab) ? '' : 'none';
+    }
+
+    const boton = document.querySelector(`.tab-btn[data-tab="${id}"]`);
+    if (boton) {
+      boton.classList.toggle('active', id === nombreTab);
+    }
+  });
+}
   </script>
 </body>
 </html>
