@@ -1527,6 +1527,78 @@ Detalle cierre/seguimiento: ${e.detalleCierre || "[Ninguno]"}`;
     setTimeout(() => { btn.textContent = original; }, 2000);
   }
 }
+function autollenarDesdeFichaIA() {
+  const area = document.getElementById('fichaIAInput');
+  if (!area) return;
+
+  const texto = area.value.trim();
+  if (!texto) {
+    alert('Primero pega la ficha técnica que te entregó la IA.');
+    return;
+  }
+
+  const setVal = (id, valor) => {
+    const el = document.getElementById(id);
+    if (el && valor) {
+      el.value = valor;
+      el.dispatchEvent(new Event('change', { bubbles: true }));
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+  };
+
+  const extraerCampo = (etiqueta) => {
+    const regex = new RegExp(`(?:^|[\\r\\n]+)\\s*(?:•|-|\\*)?\\s*${etiqueta}\\s*:\\s*(.+)`, 'i');
+    const match = texto.match(regex);
+    return match ? match[1].trim() : '';
+  };
+
+  const limpiarNota = (val) => val.replace(/\s*\(Nota:.*$/i, '').trim();
+
+  // 1. Tipo de equipo
+  const cabeceraEquipo = extraerCampo('Equipo');
+  const selectTipo = document.getElementById('tipoEquipo');
+  if (selectTipo) {
+    const lower = cabeceraEquipo.toLowerCase();
+    if (lower.includes('pc de escritorio')) selectTipo.value = 'PC de escritorio';
+    else if (lower.includes('laptop') || lower.includes('portátil') || lower.includes('portatil')) selectTipo.value = 'Laptop / Portátil';
+    else if (lower.includes('all-in-one')) selectTipo.value = 'All-in-One';
+    else selectTipo.value = 'Cámaras / Red / Otro';
+    selectTipo.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+
+  // 2. Buscar líneas con viñeta "•" o "-" para los campos de ficha técnica
+  const lineas = texto.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+  const buscarViñeta = (prefijo) => {
+    const linea = lineas.find(l => l.toLowerCase().startsWith(`• ${prefijo.toLowerCase()}:`) || l.toLowerCase().startsWith(`- ${prefijo.toLowerCase()}:`));
+    if (!linea) return '';
+    return linea.replace(/^(?:•|-)\s*[^:]+:\s*/i, '').trim();
+  };
+
+  const eqDetalle = buscarViñeta('Equipo');
+  const cpuDetalle = buscarViñeta('Procesador');
+  const placaDetalle = buscarViñeta('Placa base');
+  const ramDetalle = limpiarNota(buscarViñeta('Memoria RAM'));
+  const almaDetalle = buscarViñeta('Almacenamiento');
+  const fuenteDetalle = buscarViñeta('Fuente de poder');
+  const motivoDetalle = extraerCampo('Motivo / reporte');
+
+  // Mapeo directo a tus campos actuales de Levantamiento
+  setVal('datoProcesador', eqDetalle);
+  setVal('datoMother', [cpuDetalle, placaDetalle].filter(Boolean).join(' | '));
+  setVal('datoRam', [ramDetalle, almaDetalle].filter(Boolean).join(' | '));
+  setVal('datoExtra', fuenteDetalle ? `Fuente: ${fuenteDetalle}` : '');
+
+  const obsActual = document.getElementById('observaciones');
+  if (obsActual) {
+    const resumenObs = [
+      motivoDetalle ? `Reporte: ${motivoDetalle}` : '',
+      cpuDetalle && cpuDetalle.includes('[por confirmar en foto]') ? 'Pendiente confirmar procesador físico bajo disipador.' : ''
+    ].filter(Boolean).join(' — ');
+    if (resumenObs.length > 0 && !obsActual.value.trim()) {
+      obsActual.value = resumenObs;
+    }
+  }
+}    
   </script>
 </body>
 </html>
