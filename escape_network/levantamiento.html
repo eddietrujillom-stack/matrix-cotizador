@@ -1480,6 +1480,53 @@ Detalle cierre/seguimiento: ${e.detalleCierre || "[Ninguno]"}`;
       generarTextoWhatsApp();
       renderHistorial();
     })();
+    function copiarPromptIA() {
+  const promptOculto = [
+    'Analiza las fotografías del equipo técnico que te comparto y extrae su ficha técnica exacta.',
+    'Devuélveme ÚNICAMENTE la información usando exactamente esta estructura y estas etiquetas (sin texto adicional de relleno, sin cambiar los nombres de las etiquetas y dejando "[por confirmar en foto]" si algún dato no es legible):',
+    '',
+    'Equipo: [PC de escritorio | Laptop / Portátil | All-in-One | Cámaras / Red / Otro] | Servicio: [Mantenimiento / Reparación / Diagnóstico]',
+    'Motivo / reporte: [Falla o motivo breve si lo indico, o "Revisión general"]',
+    '',
+    'Ficha técnica corta:',
+    '• Equipo: [Marca, modelo y número de serie si se ve]',
+    '• Procesador: [Marca, modelo y generación]',
+    '• Placa base: [Marca y modelo de tarjeta madre]',
+    '• Memoria RAM: [Capacidad total, módulos, tipo DDR y velocidad]',
+    '• Almacenamiento: [Tipo SSD/HDD/NVMe, marca y capacidad]',
+    '• Fuente de poder: [Marca, modelo y watts]'
+  ].join('\n');
+
+  let copiado = false;
+  const temp = document.createElement('textarea');
+  temp.value = promptOculto;
+  temp.setAttribute('readonly', '');
+  temp.style.position = 'fixed';
+  temp.style.top = '0';
+  temp.style.left = '-9999px';
+  document.body.appendChild(temp);
+  temp.focus();
+  temp.select();
+  temp.setSelectionRange(0, temp.value.length);
+
+  try {
+    copiado = document.execCommand('copy');
+  } catch (e) {
+    copiado = false;
+  }
+  document.body.removeChild(temp);
+
+  if (!copiado && navigator.clipboard) {
+    navigator.clipboard.writeText(promptOculto);
+  }
+
+  const btn = document.getElementById('btnCopyPromptIA');
+  if (btn) {
+    const original = btn.textContent;
+    btn.textContent = '¡Prompt copiado!';
+    setTimeout(() => { btn.textContent = original; }, 2000);
+  }
+}
   </script>
 </body>
 </html>
