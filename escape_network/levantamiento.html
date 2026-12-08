@@ -715,7 +715,19 @@
 
         <label>Buscar por folio, cliente o servicio</label>
         <input type="text" id="buscarExpediente" oninput="renderHistorial()" placeholder="Ej. EN-2026-002 o nombre del cliente..." />
-
+<div class="grid-3" style="margin-top:12px; gap:10px; align-items:end;">
+          <div>
+            <label>Desde fecha</label>
+            <input type="date" id="fechaReporteDesde" />
+          </div>
+          <div>
+            <label>Hasta fecha</label>
+            <input type="date" id="fechaReporteHasta" />
+          </div>
+          <div>
+            <button class="btn-primary" style="width:100%;" onclick="generarPDFTaller()">Generar PDF de equipos en taller</button>
+          </div>
+        </div>
         <div id="listaExpedientes" style="margin-top:12px;"></div>
       </div>
     </section>
@@ -1462,7 +1474,108 @@ Detalle cierre/seguimiento: ${e.detalleCierre || "[Ninguno]"}`;
       navigator.clipboard?.writeText(textoReporte);
       toast(`Reporte de ${exp.folio} listo y copiado`);
     }
+function generarPDFTaller() {
+      const desdeVal = document.getElementById("fechaReporteDesde")?.value || "";
+      const hastaVal = document.getElementById("fechaReporteHasta")?.value || "";
 
+      const desdeTime = desdeVal ? new Date(desdeVal + "T00:00:00").getTime() : null;
+      const hastaTime = hastaVal ? new Date(hastaVal + "T23:59:59").getTime() : null;
+
+      const enTaller = expedientes.filter(exp => {
+        const estado = (exp.estadoExpediente || "").toLowerCase();
+        const esTaller =
+          estado.includes("taller") ||
+          estado.includes("en proceso") ||
+          estado.includes("reparación") ||
+          estado.includes("reparacion") ||
+          estado.includes("mantenimiento");
+
+        if (!esTaller) return false;
+
+        const fechaRaw = exp.fechaVisita || exp.fechaContacto || exp.actualizadoEn || "";
+        const fechaObj = fechaRaw ? new Date(fechaRaw) : null;
+        if (!fechaObj || isNaN(fechaObj.getTime())) {
+          return !desdeTime && !hastaTime;
+        }
+
+        const t = fechaObj.getTime();
+        if (desdeTime && t < desdeTime) return false;
+        if (hastaTime && t > hastaTime) return false;
+        return true;
+      });
+
+      if (!enTaller.length) {
+        toast("No hay equipos en taller en ese rango de fechas");
+        return;
+      }
+
+      const filasHTML = enTaller.map(exp => {
+        const fechaLev = exp.fechaVisita || exp.fechaContacto || (exp.actualizadoEn ? new Date(exp.actualizadoEn).toLocaleDateString("es-MX") : "-");
+        const cotizacion = typeof detectarEnvioCotizacion === "function" ? detectarEnvioCotizacion(exp) : (exp.avisoEnviado || "No");
+        const equipoInfo = [exp.tipoEquipo, exp.datoProcesador].filter(Boolean).join(" — ") || "-";
+
+        return `
+          <tr>
+            <td><strong>${exp.folio || "-"}</strong></td>
+            <td>${exp.clienteNombre || "Sin nombre"}<br><small>${exp.clienteTelefono || ""}</small></td>
+            <td>${equipoInfo}<br><small>${exp.tipoServicio || ""}</small></td>
+            <td>${fechaLev}</td>
+            <td>${exp.estadoExpediente || "-"}</td>
+            <td>${cotizacion}</td>
+          </tr>
+        `;
+      }).join("");
+
+      const rangoTexto = `${desdeVal || "Inicio"} a ${hastaVal || "Hoy"}`;
+      const ventanaPDF = window.open("", "_blank");
+      if (!ventanaPDF) {
+        toast("Permite las ventanas emergentes para generar el PDF");
+        return;
+      }
+
+      ventanaPDF.document.write(`
+        <!DOCTYPE html>
+        <html lang="es">
+        <head>
+          <meta charset="UTF-8" />
+          <title>Reporte Equipos en Taller - Escape Network</title>
+          <style>
+            body { font-family: Arial, sans-serif; margin: 24px; color: #111; }
+            h1 { margin: 0 0 4px 0; font-size: 20px; }
+            .sub { color: #555; font-size: 13px; margin-bottom: 16px; }
+            table { width: 100%; border-collapse: collapse; font-size: 12px; }
+            th, td { border: 1px solid #ccc; padding: 8px; text-align: left; vertical-align: top; }
+            th { background: #f3f4f6; }
+            .btn-print { margin-bottom: 14px; padding: 8px 14px; font-size: 13px; cursor: pointer; }
+            @media print { .btn-print { display: none; } body { margin: 10px; } }
+          </style>
+        </head>
+        <body>
+          <button class="btn-print" onclick="window.print()">Imprimir / Guardar como PDF</button>
+          <h1>Escape Network — Seguimiento de Equipos en Taller</h1>
+          <div class="sub">Rango de fechas: <strong>${rangoTexto}</strong> · Total de equipos: <strong>${enTaller.length}</strong></div>
+          <table>
+            <thead>
+              <tr>
+                <th>Folio</th>
+                <th>Cliente</th>
+                <th>Equipo / Servicio</th>
+                <th>Fecha</th>
+                <th>Estatus</th>
+                <th>Cotización</th>
+              </tr>
+            </thead>
+            <tbody>${filasHTML}</tbody>
+          </table>
+        </body>
+        </html>
+      `);
+      ventanaPDF.document.close();
+      ventanaPDF.focus();
+      setTimeout(() => {
+        try { ventanaPDF.print(); } catch (e) {}
+      }, 300);
+    }
     function renderHistorial() {
       const q = (document.getElementById("buscarExpediente")?.value || "").toLowerCase();
       const totalCobrado = expedientes.reduce((acc, x) => acc + Number(x.importeCobrado || 0), 0);
