@@ -330,7 +330,8 @@
             <span class="badge" id="expFolioBadge">EN-2026-002</span>
             <span class="badge badge-warn" id="expEstadoBadge">Visita programada</span>
           </div>
-          <div style="display:flex; flex-wrap:wrap; gap:8px;">
+        <div style="display:flex; flex-wrap:wrap; gap:8px;">
+            <button class="btn-accent btn-sm" onclick="nuevoExpediente()">+ Nuevo expediente</button>
             <button class="btn-primary btn-sm" onclick="guardarExpediente()">Guardar expediente</button>
             <button class="btn-accent btn-sm" onclick="cambiarTab('whatsapp')">Ir a WhatsApp</button>
             <button class="btn-outline btn-sm" onclick="abrirCotizadorConectado()">Cotizar ahora (-LEV)</button>
@@ -417,65 +418,46 @@
           </select>
 
           <div id="preguntasDinamicas"></div>
-<div id="apartado3ReporteIA" style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:10px; padding:12px; margin-bottom:14px;">
-  <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
-    <strong>Reporte IA, Mensajes y Cotizador</strong>
-    <div style="display:flex; gap:8px; flex-wrap:wrap;">
-      <button
-        type="button"
-        id="btnGenerarOrdenIA"
-        onclick="generarOrdenIA(this)"
-        style="background:#dc2626; color:#ffffff; border:none; border-radius:8px; padding:8px 14px; font-weight:700; cursor:pointer;"
-      >
-        Generar orden IA
-      </button>
-      <button
-        type="button"
-        onclick="irACotizadorDesdeLEV()"
-        style="background:#0f172a; color:#ffffff; border:none; border-radius:8px; padding:8px 14px; font-weight:600; cursor:pointer;"
-      >
-        Mandar a Cotización (COT)
-      </button>
-    </div>
-  </div>
+<div id="panelIAApartado1" style="background:var(--card-2); border:1px solid #2b3342; border-radius:10px; padding:12px; margin:12px 0 14px 0;">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
+              <strong style="color:#fff;">Apoyo IA y Mensajes Rápidos</strong>
+              <button type="button" class="btn-outline btn-sm" onclick="irACotizadorDesdeLEV()">Mandar a Cotización (COT)</button>
+            </div>
 
-  <div style="margin-bottom:10px;">
-    <small style="display:block; font-weight:700; color:#334155; margin-bottom:6px;">
-      Mensajes para el cliente
-    </small>
-    <div style="display:flex; gap:6px; flex-wrap:wrap;">
-      <button type="button" onclick="accionFlujo('msg_visita', this)">Visita / Levantamiento</button>
-      <button type="button" onclick="accionFlujo('msg_traslado', this)">Traslado a taller</button>
-      <button type="button" onclick="accionFlujo('msg_retorno', this)">Retorno y entrega</button>
-    </div>
-  </div>
+            <div style="margin-bottom:10px;">
+              <small style="display:block; font-weight:700; color:var(--muted); margin-bottom:6px;">
+                1. Copiar prompt para la IA (según enfoque)
+              </small>
+              <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                <button type="button" class="btn-sm" onclick="copiarPromptEnfoqueIA('diagnostico', this)">Diagnóstico físico y compatibilidades</button>
+                <button type="button" class="btn-sm" onclick="copiarPromptEnfoqueIA('comparativa', this)">Comparativa de opciones y presupuesto</button>
+                <button type="button" class="btn-sm" onclick="copiarPromptEnfoqueIA('ficha', this)">Ficha técnica y acta de traslado</button>
+                <button type="button" class="btn-sm" onclick="copiarPromptEnfoqueIA('base_cot', this)">Base cotización (Mat / MO / Abono)</button>
+              </div>
+            </div>
 
-  <div style="margin-bottom:10px;">
-    <small style="display:block; font-weight:700; color:#334155; margin-bottom:6px;">
-      Apoyo interno de taller (IA)
-    </small>
-    <div style="display:flex; gap:6px; flex-wrap:wrap;">
-      <button type="button" onclick="accionFlujo('taller_diagnostico', this)">Diagnóstico e incompatibilidades</button>
-      <button type="button" onclick="accionFlujo('taller_comparativa', this)">Comparativa por presupuesto</button>
-      <button type="button" onclick="accionFlujo('taller_base_cot', this)">Base cotización (Mat / MO / $300)</button>
-    </div>
-  </div>
+            <div style="margin-bottom:10px;">
+              <small style="display:block; font-weight:700; color:var(--muted); margin-bottom:6px;">
+                2. Mensajes listos para el cliente
+              </small>
+              <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                <button type="button" class="btn-sm" onclick="accionFlujo('msg_visita', this)">Confirmación de levantamiento</button>
+                <button type="button" class="btn-sm" onclick="accionFlujo('msg_traslado', this)">Traslado a taller</button>
+                <button type="button" class="btn-sm" onclick="accionFlujo('msg_retorno', this)">Retorno y entrega</button>
+              </div>
+            </div>
 
-  <div style="margin-bottom:10px;">
-    <small style="display:block; font-weight:700; color:#334155; margin-bottom:6px;">
-      Reporte simple
-    </small>
-    <div style="display:flex; gap:6px; flex-wrap:wrap;">
-      <button type="button" onclick="copiarReporteSimple(this)">Copiar reporte simple</button>
-      <button type="button" onclick="imprimirReporteSimple()">Imprimir / Guardar PDF</button>
-    </div>
-  </div>
-
-  <textarea id="fichaIAInput" rows="4" style="width:100%; box-sizing:border-box;" placeholder="Pega aquí el texto que te entrega la IA tras revisar las fotos..."></textarea>
-  <div style="margin-top:6px;">
-    <button type="button" onclick="autollenarDesdeFichaIA()">Autollenar formulario</button>
-  </div>
-</div>
+            <div>
+              <small style="display:block; font-weight:700; color:var(--muted); margin-bottom:6px;">
+                3. Pegar respuesta de la IA para llenar este formulario
+              </small>
+              <textarea id="fichaIAInput" rows="4" placeholder="Pega aquí la respuesta de la IA con los datos técnicos del equipo..."></textarea>
+              <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:6px;">
+                <button type="button" class="btn-primary btn-sm" onclick="autollenarDesdeFichaIA()">Autollenar formulario</button>
+                <button type="button" class="btn-outline btn-sm" onclick="document.getElementById('fichaIAInput').value=''">Limpiar texto</button>
+              </div>
+            </div>
+          </div>
           <h3>Datos técnicos del equipo</h3>
           <label>Tipo de equipo</label>
           <select id="tipoEquipo" onchange="adaptarCamposEquipo()">
