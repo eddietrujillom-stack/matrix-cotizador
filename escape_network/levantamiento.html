@@ -651,7 +651,7 @@
     <!-- TAB 3 -->
     <section id="tab-ia" class="hidden">
       <div class="card">
-        <h2>Reporte para IA y conexión con tu Cotizador</h2>
+        <h2>Conexión con Cotizador y Ajustes</h2>
         <div class="grid-3">
           <div>
             <label>Enlace de tu cotizador</label>
@@ -662,13 +662,13 @@
             <input type="text" id="marcaLevantamiento" value="-LEV" />
           </div>
           <div>
-            <label>Enfoque para la IA</label>
+            <label>Enfoque activo de referencia</label>
             <select id="enfoqueIA" onchange="generarReporteIA()">
-              <option value="Mensaje WhatsApp: Confirmación de levantamiento al cliente">Mensaje WhatsApp: Confirmación de levantamiento al cliente</option>
-              <option value="Diagnóstico, estado físico y detección de incompatibilidades">Diagnóstico, estado físico y detección de incompatibilidades</option>
-              <option value="Comparativa de opciones por presupuesto">Comparativa de opciones por presupuesto</option>
-              <option value="Ficha técnica y acta de traslado a taller">Ficha técnica y acta de traslado a taller</option>
-              <option value="Base para cotización (materiales, mano de obra y abono de $300)">Base para cotización (materiales, mano de obra y abono de $300)</option>
+              <option value="Diagnóstico, estado físico y detección de incompatibilidades">Diagnóstico físico y compatibilidades</option>
+              <option value="Comparativa de opciones por presupuesto">Comparativa de opciones y presupuesto</option>
+              <option value="Ficha técnica y acta de traslado a taller">Ficha técnica y acta de traslado</option>
+              <option value="Base para cotización (materiales, mano de obra y abono de $300)">Base cotización (Mat / MO / Abono)</option>
+              <option value="Mensaje WhatsApp: Confirmación de levantamiento al cliente">Confirmación de levantamiento al cliente</option>
             </select>
           </div>
         </div>
@@ -678,14 +678,23 @@
           Incluir observaciones y detalles físicos / golpes en el mensaje de confirmación al cliente
         </label>
 
-        <div style="display:flex; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
-          <button class="btn-primary" onclick="generarReporteIA()">Generar texto / orden IA</button>
-          <button class="btn-outline" onclick="copiarTexto('salidaIA')">Copiar texto</button>
+        <div style="display:flex; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
+          <button class="btn-primary" onclick="abrirCotizadorConectado()">Abrir Cotizador (-LEV)</button>
+          <button class="btn-outline" onclick="generarReporteIA()">Generar resumen IA</button>
+          <button class="btn-outline" onclick="copiarTexto('salidaIA')">Copiar resumen</button>
           <button class="btn-accent" onclick="enviarConfirmacionWhatsApp()">Enviar confirmación por WhatsApp</button>
-          <button class="btn-outline" onclick="abrirCotizadorConectado()">Abrir Cotizador (-LEV)</button>
         </div>
 
-        <div class="mono-box" id="salidaIA">Presiona "Generar reporte IA" para armar el resumen.</div>
+        <div class="mono-box" id="salidaIA" style="margin-bottom:16px;">Aquí puedes revisar o copiar el resumen generado si lo necesitas.</div>
+
+        <hr style="border:0; border-top:1px solid #262e3d; margin:14px 0;" />
+
+        <h3 style="margin-top:0;">Ajustes y respaldos</h3>
+        <div style="display:flex; flex-wrap:wrap; gap:10px;">
+          <button class="btn-outline" onclick="sincronizarNube()">Sincronizar nube</button>
+          <button class="btn-outline" onclick="exportarRespaldo()">Exportar JSON</button>
+          <button class="btn-outline" onclick="document.getElementById('importFile').click()">Importar JSON</button>
+        </div>
       </div>
     </section>
 
@@ -1569,59 +1578,99 @@ function autollenarDesdeFichaIA() {
     }
   };
 
-  const extraerCampo = (etiqueta) => {
-    const regex = new RegExp(`(?:^|[\\r\\n]+)\\s*(?:•|-|\\*)?\\s*${etiqueta}\\s*:\\s*(.+)`, 'i');
-    const match = texto.match(regex);
-    return match ? match[1].trim() : '';
+  const limpiarFormato = (str) =>
+    String(str || '')
+      .replace(/\*\*/g, '')
+      .replace(/`/g, '')
+      .replace(/\s*\(Nota:.*$/i, '')
+      .trim();
+
+  const lineas = texto
+    .split(/\r?\n/)
+    .map((l) => l.replace(/^[\s•\-*]+/, '').replace(/\*\*/g, '').trim())
+    .filter(Boolean);
+
+  const buscarCampo = (etiquetas) => {
+    for (const etq of etiquetas) {
+      const etqEsc = etq.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const regex = new RegExp(`^${etqEsc}\\s*[:\\-]\\s*(.+)$`, 'i');
+      const encontrada = lineas.find((l) => regex.test(l));
+      if (encontrada) {
+        const m = encontrada.match(regex);
+        if (m && m[1]) return limpiarFormato(m[1]);
+      }
+    }
+    return '';
   };
 
-  const limpiarNota = (val) => val.replace(/\s*\(Nota:.*$/i, '').trim();
+  const eqDetalle = buscarCampo(['Equipo', 'Modelo', 'Marca y modelo', 'Equipo / Modelo']);
+  const cpuDetalle = buscarCampo(['Procesador', 'CPU', 'Microprocesador']);
+  const placaDetalle = buscarCampo(['Placa base', 'Motherboard', 'Placa madre', 'Sistema', 'SO']);
+  const ramDetalle = buscarCampo(['Memoria RAM', 'RAM', 'Memoria']);
+  const almaDetalle = buscarCampo(['Almacenamiento', 'Disco', 'SSD', 'HDD']);
+  const fuenteDetalle = buscarCampo(['Fuente de poder', 'Fuente', 'Cargador', 'Pantalla', 'Estado físico']);
+  const accesoriosDetalle = buscarCampo(['Accesorios', 'Cables', 'Cables / Accesorios', 'Cargador y cables']);
+  const golpesDetalle = buscarCampo(['Golpes', 'Rayones', 'Detalles físicos', 'Estado estético', 'Daños']);
+  const motivoDetalle = buscarCampo(['Motivo / reporte', 'Motivo', 'Falla', 'Reporte', 'Observaciones']);
 
   // 1. Tipo de equipo
-  const cabeceraEquipo = extraerCampo('Equipo');
   const selectTipo = document.getElementById('tipoEquipo');
   if (selectTipo) {
-    const lower = cabeceraEquipo.toLowerCase();
-    if (lower.includes('pc de escritorio')) selectTipo.value = 'PC de escritorio';
-    else if (lower.includes('laptop') || lower.includes('portátil') || lower.includes('portatil')) selectTipo.value = 'Laptop / Portátil';
-    else if (lower.includes('all-in-one')) selectTipo.value = 'All-in-One';
-    else selectTipo.value = 'Cámaras / Red / Otro';
+    const baseTipo = `${eqDetalle} ${texto}`.toLowerCase();
+    if (baseTipo.includes('pc de escritorio') || baseTipo.includes('escritorio') || baseTipo.includes('desktop') || baseTipo.includes('gabinete')) {
+      selectTipo.value = 'PC de escritorio';
+    } else if (baseTipo.includes('laptop') || baseTipo.includes('portátil') || baseTipo.includes('portatil') || baseTipo.includes('notebook')) {
+      selectTipo.value = 'Laptop / Portátil';
+    } else if (baseTipo.includes('all-in-one') || baseTipo.includes('aio')) {
+      selectTipo.value = 'All-in-One';
+    } else if (baseTipo.includes('cámara') || baseTipo.includes('camara') || baseTipo.includes('red') || baseTipo.includes('router')) {
+      selectTipo.value = 'Cámaras / Red / Otro';
+    }
     selectTipo.dispatchEvent(new Event('change', { bubbles: true }));
   }
 
-  // 2. Buscar líneas con viñeta "•" o "-" para los campos de ficha técnica
-  const lineas = texto.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
-  const buscarViñeta = (prefijo) => {
-    const linea = lineas.find(l => l.toLowerCase().startsWith(`• ${prefijo.toLowerCase()}:`) || l.toLowerCase().startsWith(`- ${prefijo.toLowerCase()}:`));
-    if (!linea) return '';
-    return linea.replace(/^(?:•|-)\s*[^:]+:\s*/i, '').trim();
-  };
+  // 2. Llenar campos de datos técnicos del equipo ahí mismo
+  const cpuPlacaTexto = [cpuDetalle, placaDetalle].filter(Boolean).join(' | ');
+  const ramAlmTexto = [ramDetalle, almaDetalle].filter(Boolean).join(' | ');
 
-  const eqDetalle = buscarViñeta('Equipo');
-  const cpuDetalle = buscarViñeta('Procesador');
-  const placaDetalle = buscarViñeta('Placa base');
-  const ramDetalle = limpiarNota(buscarViñeta('Memoria RAM'));
-  const almaDetalle = buscarViñeta('Almacenamiento');
-  const fuenteDetalle = buscarViñeta('Fuente de poder');
-  const motivoDetalle = extraerCampo('Motivo / reporte');
-
-  // Mapeo directo a tus campos actuales de Levantamiento
   setVal('datoProcesador', eqDetalle);
-  setVal('datoMother', [cpuDetalle, placaDetalle].filter(Boolean).join(' | '));
-  setVal('datoRam', [ramDetalle, almaDetalle].filter(Boolean).join(' | '));
-  setVal('datoExtra', fuenteDetalle ? `Fuente: ${fuenteDetalle}` : '');
+  setVal('datoMother', cpuPlacaTexto);
+  setVal('datoRam', ramAlmTexto);
+  setVal('datoExtra', fuenteDetalle);
+  setVal('cablesAccesorios', accesoriosDetalle);
+  setVal('detalleGolpes', golpesDetalle);
 
-  const obsActual = document.getElementById('observaciones');
-  if (obsActual) {
-    const resumenObs = [
-      motivoDetalle ? `Reporte: ${motivoDetalle}` : '',
-      cpuDetalle && cpuDetalle.includes('[por confirmar en foto]') ? 'Pendiente confirmar procesador físico bajo disipador.' : ''
-    ].filter(Boolean).join(' — ');
-    if (resumenObs.length > 0 && !obsActual.value.trim()) {
-      obsActual.value = resumenObs;
+  if (golpesDetalle) {
+    const estSelect = document.getElementById('estadoEstetico');
+    if (estSelect) {
+      const gLow = golpesDetalle.toLowerCase();
+      if (gLow.includes('rota') || gLow.includes('bisagra') || gLow.includes('quebrad')) {
+        estSelect.value = 'Con pieza rota, bisagra o carcasa dañada';
+      } else if (gLow.includes('golpe') || gLow.includes('abolladura') || gLow.includes('sumid')) {
+        estSelect.value = 'Con golpe o abolladura previa';
+      } else if (gLow.includes('rayón') || gLow.includes('rayon') || gLow.includes('leve')) {
+        estSelect.value = 'Con rayones leves por uso normal';
+      }
+      estSelect.dispatchEvent(new Event('change', { bubbles: true }));
     }
   }
+
+  const obsActual = document.getElementById('observaciones');
+  if (obsActual && motivoDetalle) {
+    const nuevaObs = obsActual.value.trim()
+      ? `${obsActual.value.trim()} | ${motivoDetalle}`
+      : motivoDetalle;
+    setVal('observaciones', nuevaObs);
+  }
+
+  const totalLlenados = [eqDetalle, cpuPlacaTexto, ramAlmTexto, fuenteDetalle, accesoriosDetalle, golpesDetalle, motivoDetalle].filter(Boolean).length;
+  alert(
+    totalLlenados > 0
+      ? `Formulario actualizado (${totalLlenados} dato(s) detectado(s) del texto de la IA).`
+      : 'No se detectaron campos con formato "Etiqueta: valor". Revisa el texto pegado.'
+  );
 }
+
 function leerCampoLEV(ids) {
   for (const id of ids) {
     const el = document.getElementById(id) || document.querySelector(`[name="${id}"]`);
@@ -1637,13 +1686,16 @@ function obtenerDatosLEV() {
   const clienteNombre = leerCampoLEV(['clienteNombre', 'nombreCliente', 'cliente', 'nombre']);
   const clienteTelefono = leerCampoLEV(['clienteTelefono', 'telefonoCliente', 'telefono', 'whatsapp']);
   const clienteCorreo = leerCampoLEV(['clienteCorreo', 'correoCliente', 'email', 'correo']);
-  const clienteZona = leerCampoLEV(['clienteZona', 'direccionCliente', 'direccion', 'colonia']);
+  const clienteZona = leerCampoLEV(['clienteZona', 'direccionCliente', 'direccion', 'colonia', 'clienteDomicilio']);
 
   const tipoEquipo = leerCampoLEV(['tipoEquipo']) || 'Equipo por confirmar';
   const equipoSerie = leerCampoLEV(['datoProcesador']) || 'No especificado';
   const cpuPlaca = leerCampoLEV(['datoMother']) || 'No especificado';
   const ramAlm = leerCampoLEV(['datoRam']) || 'No especificado';
   const extraFuente = leerCampoLEV(['datoExtra']) || 'No especificado';
+  const cablesAccesorios = leerCampoLEV(['cablesAccesorios']) || 'No especificado';
+  const estadoEstetico = leerCampoLEV(['estadoEstetico']) || 'No especificado';
+  const detalleGolpes = leerCampoLEV(['detalleGolpes']) || 'Sin detalles físicos reportados';
   const observaciones = leerCampoLEV(['observaciones']) || 'Revisión general';
   const fichaIA = leerCampoLEV(['fichaIAInput']);
 
@@ -1661,6 +1713,9 @@ function obtenerDatosLEV() {
       cpuPlaca,
       ramAlm,
       extraFuente,
+      cablesAccesorios,
+      estadoEstetico,
+      detalleGolpes,
       observaciones,
       fichaIA
     },
@@ -1701,32 +1756,55 @@ function copiarAlPortapapelesLEV(texto, botonEl, etiquetaExito = '¡Copiado!') {
   }
 }
 
-function generarOrdenIA(botonEl) {
+function copiarPromptEnfoqueIA(enfoqueClave, botonEl) {
   const d = obtenerDatosLEV();
-  const enfoqueEl =
-    document.getElementById('enfoqueIA') ||
-    document.querySelector('[name="enfoqueIA"]') ||
-    document.querySelector('select[id*="enfoque" i]');
-
-  const enfoque = enfoqueEl
-    ? (enfoqueEl.tagName === 'SELECT'
-        ? (enfoqueEl.options[enfoqueEl.selectedIndex]?.text || enfoqueEl.value)
-        : enfoqueEl.value)
-    : 'Levantamiento técnico general';
-
-  const orden = [
-    'Analiza las fotografías y datos del equipo y devuelve la ficha técnica corta.',
-    `Folio: ${d.folio} | Enfoque para la IA: ${enfoque}`,
+  const baseDatos = [
+    `Folio: ${d.folio}`,
     `Cliente: ${d.cliente.nombre || '[No registrado]'}`,
-    `Equipo: ${d.equipo.tipo} | Detalle: ${d.equipo.equipoSerie}`,
-    `CPU / Placa: ${d.equipo.cpuPlaca}`,
+    `Tipo de equipo: ${d.equipo.tipo}`,
+    `Marca / Modelo / Serie: ${d.equipo.equipoSerie}`,
+    `CPU / Sistema / Placa: ${d.equipo.cpuPlaca}`,
     `RAM / Almacenamiento: ${d.equipo.ramAlm}`,
-    `Fuente / Extra: ${d.equipo.extraFuente}`,
-    `Observaciones: ${d.equipo.observaciones}`,
-    d.equipo.fichaIA ? `Notas previas:\n${d.equipo.fichaIA}` : ''
-  ].filter(Boolean).join('\n');
+    `Fuente / Pantalla / Extra: ${d.equipo.extraFuente}`,
+    `Cables / Accesorios: ${d.equipo.cablesAccesorios}`,
+    `Estado estético: ${d.equipo.estadoEstetico} (${d.equipo.detalleGolpes})`,
+    `Observaciones: ${d.equipo.observaciones}`
+  ].join('\n');
 
-  copiarAlPortapapelesLEV(orden, botonEl, '¡Orden IA copiada!');
+  const prompts = {
+    diagnostico: [
+      'Actúa como técnico especialista de Escape Network. Analiza los datos y fotografías del equipo y entrega:',
+      '1) Diagnóstico físico y técnico probable.',
+      '2) Detección de incompatibilidades, cuellos de botella o riesgos.',
+      '3) Ficha técnica limpia con etiquetas exactas (Equipo:, Procesador:, Placa base:, Memoria RAM:, Almacenamiento:, Fuente de poder:, Accesorios:, Golpes:, Motivo:).',
+      '',
+      baseDatos
+    ].join('\n'),
+
+    comparativa: [
+      'Actúa como asesor técnico de Escape Network. Con base en este levantamiento, genera una comparativa clara de opciones por presupuesto (Opción Económica / Funcional, Opción Recomendada y Opción Completa), indicando qué incluye cada una, ventajas, limitaciones y qué conviene más al cliente.',
+      '',
+      baseDatos
+    ].join('\n'),
+
+    ficha: [
+      'Redacta la ficha técnica estructurada y el acta de traslado a taller para Escape Network, detallando identificación del equipo, especificaciones, accesorios/cables recibidos y estado físico previo (golpes, rayones o detalles visibles).',
+      '',
+      baseDatos
+    ].join('\n'),
+
+    base_cot: [
+      'Arma la base estructurada para cotización de Escape Network (uso interno / borrador) desglosando: diagnóstico resumen, materiales/piezas sugeridas, mano de obra estimada y consideración del abono inicial de $300 MXN.',
+      '',
+      baseDatos
+    ].join('\n')
+  };
+
+  copiarAlPortapapelesLEV(prompts[enfoqueClave] || prompts.diagnostico, botonEl, '¡Prompt IA copiado!');
+}
+
+function generarOrdenIA(botonEl) {
+  copiarPromptEnfoqueIA('diagnostico', botonEl);
 }
 
 function accionFlujo(tipo, botonEl) {
@@ -1744,6 +1822,7 @@ function accionFlujo(tipo, botonEl) {
     msg_traslado: [
       `Hola ${nombre}, te confirmo el traslado a taller de tu equipo (${d.equipo.equipoSerie}) bajo el folio ${d.folio}.`,
       `Datos registrados: ${d.equipo.cpuPlaca} | ${d.equipo.ramAlm} | ${d.equipo.extraFuente}.`,
+      `Cables/accesorios: ${d.equipo.cablesAccesorios} | Detalles físicos: ${d.equipo.detalleGolpes}.`,
       `Motivo / condiciones: ${d.equipo.observaciones}.`,
       'Te mantengo al tanto conforme avance la revisión en taller.'
     ].join('\n'),
@@ -1752,27 +1831,6 @@ function accionFlujo(tipo, botonEl) {
       `Hola ${nombre}, te aviso que tu equipo (${d.equipo.equipoSerie}, folio ${d.folio}) ya está listo para retorno / entrega.`,
       `Resumen de cierre: ${d.equipo.observaciones}.`,
       'Cualquier duda o seguimiento posterior, aquí seguimos.'
-    ].join('\n'),
-
-    taller_diagnostico: [
-      'Genera diagnóstico técnico interno, evaluación de estado físico y detección de incompatibilidades o cuellos de botella.',
-      `Folio: ${d.folio} | Equipo: ${d.equipo.tipo} (${d.equipo.equipoSerie})`,
-      `Placa/CPU: ${d.equipo.cpuPlaca} | RAM/Alm: ${d.equipo.ramAlm} | Fuente/Extra: ${d.equipo.extraFuente}`,
-      `Observaciones: ${d.equipo.observaciones}`
-    ].join('\n'),
-
-    taller_comparativa: [
-      'Genera una comparativa de opciones de trabajo por presupuesto (Básica / Funcional, Recomendada / Óptima y Completa) para uso interno de taller y cotización.',
-      `Folio: ${d.folio} | Equipo: ${d.equipo.equipoSerie}`,
-      `Especificaciones: ${d.equipo.cpuPlaca} | ${d.equipo.ramAlm} | ${d.equipo.extraFuente}`,
-      `Observaciones: ${d.equipo.observaciones}`
-    ].join('\n'),
-
-    taller_base_cot: [
-      'Arma la base interna para cotización considerando: diagnóstico/hallazgos, materiales necesarios, mano de obra y el abono inicial de $300 MXN.',
-      `Folio: ${d.folio} | Cliente: ${nombre}`,
-      `Equipo: ${d.equipo.equipoSerie} (${d.equipo.cpuPlaca} | ${d.equipo.ramAlm} | ${d.equipo.extraFuente})`,
-      `Notas: ${d.equipo.observaciones}`
     ].join('\n')
   };
 
