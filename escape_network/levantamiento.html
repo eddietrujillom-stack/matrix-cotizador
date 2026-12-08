@@ -1914,7 +1914,7 @@ const limpiarFormato = (str) =>
       el.dispatchEvent(new Event('input', { bubbles: true }));
     }
   };
-    .split(/\r?\n/)
+   const lineas = texto.split(/\r?\n/)
     .map((l) => l.replace(/^[\s•\-*]+/, '').replace(/\*/g, '').trim())
     .filter(Boolean);
 
