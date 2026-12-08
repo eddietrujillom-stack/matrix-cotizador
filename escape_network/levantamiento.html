@@ -1683,62 +1683,203 @@ function generarPDFTaller() {
         sincronizarNube().catch(err => console.warn("Sin sync inicial:", err));
       }
     })();
-    function copiarPromptIA() {
-  const promptOculto = [
-    'Analiza las fotografías del equipo técnico que te comparto y extrae su ficha técnica exacta.',
-    'Devuélveme ÚNICAMENTE la información usando exactamente esta estructura y estas etiquetas (sin texto adicional de relleno, sin cambiar los nombres de las etiquetas y dejando "[por confirmar en foto]" si algún dato no es legible):',
-    '',
-    'Equipo: [PC de escritorio | Laptop / Portátil | All-in-One | Cámaras / Red / Otro] | Servicio: [Mantenimiento / Reparación / Diagnóstico]',
-    'Motivo / reporte: [Falla o motivo breve si lo indico, o "Revisión general"]',
-    '',
-    'Ficha técnica corta:',
-    '• Equipo: [Marca, modelo y número de serie si se ve]',
-    '• Procesador: [Marca, modelo y generación]',
-    '• Placa base: [Marca y modelo de tarjeta madre]',
-    '• Memoria RAM: [Capacidad total, módulos, tipo DDR y velocidad]',
-    '• Almacenamiento: [Tipo SSD/HDD/NVMe, marca y capacidad]',
-    '• Fuente de poder: [Marca, modelo y watts]'
-  ].join('\n');
+ function copiarPromptIA() {
+      const promptOculto = [
+        'Analiza las fotografías del equipo que te comparto y extrae su ficha técnica exacta.',
+        'REGLAS ESTRICTAS DE RESPUESTA (obligatorias para cualquier IA):',
+        '- NO escribas saludos, despedidas, emojis, asteriscos (*), viñetas (-) ni explicaciones.',
+        '- Responde ÚNICAMENTE con estas 7 líneas exactas, respetando el nombre en MAYÚSCULAS antes de los dos puntos.',
+        '- NO repitas el nombre del campo dentro del valor.',
+        '- Si un dato no se ve en las fotos, escribe exactamente: [por confirmar en foto]',
+        '',
+        'TIPO_EQUIPO: [Escribe solo una opción: PC de escritorio | Laptop / Portátil | All-in-One | Cámaras / Red / Otro]',
+        'SERVICIO: [Escribe solo una opción: Actualización de PC | Reparación de PC | Mantenimiento | Instalación de cámaras | Redes e internet | Electrodomésticos | Otro servicio]',
+        'MOTIVO_REPORTE: [Falla o motivo breve, o Revisión general]',
+        'DATO1_EQUIPO_PROC: [Marca, modelo, serie y/o procesador del equipo]',
+        'DATO2_PLACA_SO: [Marca y modelo de tarjeta madre/placa base y/o sistema operativo]',
+        'DATO3_RAM: [Capacidad total de RAM, módulos, tipo DDR y velocidad]',
+        'DATO4_EXTRA: [Almacenamiento SSD/HDD, fuente de poder watts, estado físico o red]'
+      ].join('\n');
 
-  let copiado = false;
-  const temp = document.createElement('textarea');
-  temp.value = promptOculto;
-  temp.setAttribute('readonly', '');
-  temp.style.position = 'fixed';
-  temp.style.top = '0';
-  temp.style.left = '-9999px';
-  document.body.appendChild(temp);
-  temp.focus();
-  temp.select();
-  temp.setSelectionRange(0, temp.value.length);
+      let copiado = false;
+      const temp = document.createElement('textarea');
+      temp.value = promptOculto;
+      temp.setAttribute('readonly', '');
+      temp.style.position = 'fixed';
+      temp.style.top = '0';
+      temp.style.left = '-9999px';
+      document.body.appendChild(temp);
+      temp.focus();
+      temp.select();
+      temp.setSelectionRange(0, temp.value.length);
 
-  try {
-    copiado = document.execCommand('copy');
-  } catch (e) {
-    copiado = false;
-  }
-  document.body.removeChild(temp);
+      try {
+        copiado = document.execCommand('copy');
+      } catch (e) {
+        copiado = false;
+      }
+      document.body.removeChild(temp);
 
-  if (!copiado && navigator.clipboard) {
-    navigator.clipboard.writeText(promptOculto);
-  }
+      if (!copiado && navigator.clipboard) {
+        navigator.clipboard.writeText(promptOculto);
+      }
 
-  const btn = document.getElementById('btnCopyPromptIA');
-  if (btn) {
-    const original = btn.textContent;
-    btn.textContent = '¡Prompt copiado!';
-    setTimeout(() => { btn.textContent = original; }, 2000);
-  }
-}
-function autollenarDesdeFichaIA() {
-  const area = document.getElementById('fichaIAInput');
-  if (!area) return;
+      const btn = document.getElementById('btnCopyPromptIA');
+      if (btn) {
+        const original = btn.textContent;
+        btn.textContent = '¡Prompt copiado!';
+        setTimeout(() => { btn.textContent = original; }, 2000);
+      }
+      toast('Prompt estricto copiado para pegar en la IA');
+    }
 
-  const texto = area.value.trim();
-  if (!texto) {
-    alert('Primero pega la ficha técnica que te entregó la IA.');
-    return;
-  }
+    function autollenarDesdeFichaIA() {
+      const area = document.getElementById('fichaIAInput');
+      if (!area) return;
+
+      const texto = area.value.trim();
+      if (!texto) {
+        alert('Primero pega la ficha técnica que te entregó la IA.');
+        return;
+      }
+
+      const setVal = (id, valor) => {
+        const el = document.getElementById(id);
+        if (el && valor) {
+          el.value = valor;
+          el.dispatchEvent(new Event('change', { bubbles: true }));
+          el.dispatchEvent(new Event('input', { bubbles: true }));
+        }
+      };
+
+      const limpiarValor = (str, prefijos = []) => {
+        let limpio = String(str || '')
+          .replace(/\*\*/g, '')
+          .replace(/\*/g, '')
+          .replace(/`/g, '')
+          .replace(/\s*\(Nota:.*$/i, '')
+          .trim();
+
+        for (const pref of prefijos) {
+          const rx = new RegExp(`^${pref}\\s*[:\\-]\\s*`, 'i');
+          limpio = limpio.replace(rx, '').trim();
+        }
+        return limpio;
+      };
+
+      const lineas = texto
+        .split(/\r?\n/)
+        .map((l) => l.replace(/^[\s•\-*]+/, '').replace(/\*/g, '').trim())
+        .filter(Boolean);
+
+      const buscarCampo = (etiquetas, usarUltima = false) => {
+        const coincidencias = [];
+        for (const l of lineas) {
+          for (const etq of etiquetas) {
+            const etqEsc = etq.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+            const regex = new RegExp(`^${etqEsc}\\s*[:\\-]\\s*(.+)$`, 'i');
+            const m = l.match(regex);
+            if (m && m[1]) {
+              coincidencias.push(limpiarValor(m[1], etiquetas));
+              break;
+            }
+          }
+        }
+        if (!coincidencias.length) return '';
+        return usarUltima ? coincidencias[coincidencias.length - 1] : coincidencias[0];
+      };
+
+      // 1. Tipo de equipo y servicio
+      let tipoEquipoRaw = buscarCampo(['TIPO_EQUIPO']);
+      if (!tipoEquipoRaw) {
+        const lineaEnc = lineas.find((l) => /^Equipo\s*:/i.test(l) && /Servicio\s*:/i.test(l));
+        if (lineaEnc) {
+          tipoEquipoRaw = lineaEnc.split('|')[0].replace(/^Equipo\s*:/i, '').trim();
+        }
+      }
+      if (tipoEquipoRaw) {
+        const selEq = document.getElementById('tipoEquipo');
+        if (selEq) {
+          const opt = Array.from(selEq.options).find(
+            (o) => o.value.toLowerCase().includes(tipoEquipoRaw.toLowerCase()) ||
+                   tipoEquipoRaw.toLowerCase().includes(o.value.toLowerCase())
+          );
+          if (opt) setVal('tipoEquipo', opt.value);
+        }
+      }
+
+      let servicioRaw = buscarCampo(['SERVICIO']);
+      if (!servicioRaw) {
+        const lineaEnc = lineas.find((l) => /Servicio\s*:/i.test(l));
+        if (lineaEnc) {
+          const mSrv = lineaEnc.match(/Servicio\s*:\s*([^|]+)/i);
+          if (mSrv && mSrv[1]) servicioRaw = mSrv[1].trim();
+        }
+      }
+      if (servicioRaw) {
+        const selSrv = document.getElementById('tipoServicio');
+        if (selSrv) {
+          const optSrv = Array.from(selSrv.options).find(
+            (o) => o.value.toLowerCase().includes(servicioRaw.toLowerCase()) ||
+                   servicioRaw.toLowerCase().includes(o.value.toLowerCase())
+          );
+          if (optSrv) setVal('tipoServicio', optSrv.value);
+        }
+      }
+
+      // 2. Motivo / Falla reportada (solo si está vacío para no pisar lo que ya anotaste)
+      const motivoVal = buscarCampo(['MOTIVO_REPORTE', 'Motivo / reporte', 'Motivo', 'Falla']);
+      const fallaEl = document.getElementById('fallaReportada');
+      if (motivoVal && fallaEl && !fallaEl.value.trim()) {
+        setVal('fallaReportada', motivoVal);
+      }
+
+      // 3. Los 4 campos técnicos principales
+      const dato1Directo = buscarCampo(['DATO1_EQUIPO_PROC']);
+      let dato1 = dato1Directo;
+      if (!dato1) {
+        const eqDetalle = buscarCampo(['Equipo'], true); // toma el último "Equipo:" (el de la ficha, no el encabezado)
+        const procDetalle = buscarCampo(['Procesador']);
+        dato1 = [
+          eqDetalle && !eqDetalle.includes('|') ? eqDetalle : '',
+          procDetalle ? `Proc: ${procDetalle}` : ''
+        ].filter(Boolean).join(' | ');
+      }
+
+      const dato2 = buscarCampo([
+        'DATO2_PLACA_SO',
+        'Tarjeta madre / Placa / Sistema',
+        'Tarjeta madre / Placa',
+        'Tarjeta madre',
+        'Placa base',
+        'Motherboard',
+        'Placa'
+      ]);
+
+      const dato3 = buscarCampo([
+        'DATO3_RAM',
+        'Memoria RAM / Capacidad',
+        'Memoria RAM',
+        'RAM'
+      ]);
+
+      let dato4 = buscarCampo(['DATO4_EXTRA']);
+      if (!dato4) {
+        const alm = buscarCampo(['Almacenamiento']);
+        const fte = buscarCampo(['Fuente de poder', 'Fuente']);
+        dato4 = [
+          alm ? `Alm: ${alm}` : '',
+          fte ? `Fuente: ${fte}` : ''
+        ].filter(Boolean).join(' | ');
+      }
+
+      if (dato1) setVal('datoProcesador', dato1);
+      if (dato2) setVal('datoMother', dato2);
+      if (dato3) setVal('datoRam', dato3);
+      if (dato4) setVal('datoExtra', dato4);
+
+      toast('Ficha técnica cargada en el formulario');
+    }
 
   const setVal = (id, valor) => {
     const el = document.getElementById(id);
