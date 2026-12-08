@@ -698,8 +698,27 @@
       </div>
     </section>
 
-    <!-- TAB 5 -->
-    
+   <section id="tab-historial" class="hidden">
+      <div class="card">
+        <h2>Historial y Reportes</h2>
+        <div class="grid-3" style="margin-bottom:12px;">
+          <div>
+            <strong>Total expedientes:</strong> <span id="kpiTotal">0</span>
+          </div>
+          <div>
+            <strong>Total cobrado:</strong> <span id="kpiCobrado">$0</span>
+          </div>
+          <div>
+            <strong>Sin reparación / cerrados sin servicio:</strong> <span id="kpiSinReparacion">0</span>
+          </div>
+        </div>
+
+        <label>Buscar por folio, cliente o servicio</label>
+        <input type="text" id="buscarExpediente" oninput="renderHistorial()" placeholder="Ej. EN-2026-002 o nombre del cliente..." />
+
+        <div id="listaExpedientes" style="margin-top:12px;"></div>
+      </div>
+    </section>
   </main>
 
   <div id="toast" class="toast hidden"></div>
