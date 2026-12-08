@@ -1890,34 +1890,41 @@ function generarPDFTaller() {
     }
   };
 
-  const limpiarFormato = (str) =>
+const limpiarFormato = (str) =>
     String(str || '')
       .replace(/\*\*/g, '')
+      .replace(/\*/g, '')
       .replace(/`/g, '')
       .replace(/\s*\(Nota:.*$/i, '')
       .trim();
 
   const lineas = texto
     .split(/\r?\n/)
-    .map((l) => l.replace(/^[\s•\-*]+/, '').replace(/\*\*/g, '').trim())
+    .map((l) => l.replace(/^[\s•\-*]+/, '').replace(/\*/g, '').trim())
     .filter(Boolean);
 
-  const buscarCampo = (etiquetas) => {
+  const buscarCampo = (etiquetas, usarUltima = false) => {
+    const hallazgos = [];
     for (const etq of etiquetas) {
       const etqEsc = etq.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
       const regex = new RegExp(`^${etqEsc}\\s*[:\\-]\\s*(.+)$`, 'i');
-      const encontrada = lineas.find((l) => regex.test(l));
-      if (encontrada) {
-        const m = encontrada.match(regex);
-        if (m && m[1]) return limpiarFormato(m[1]);
+      for (const l of lineas) {
+        const m = l.match(regex);
+        if (m && m[1]) {
+          const valorLimpio = limpiarFormato(m[1]).replace(new RegExp(`^${etqEsc}\\s*[:\\-]\\s*`, 'i'), '').trim();
+          if (valorLimpio) hallazgos.push(valorLimpio);
+        }
+      }
+      if (hallazgos.length) {
+        return usarUltima ? hallazgos[hallazgos.length - 1] : hallazgos[0];
       }
     }
     return '';
   };
 
-  const eqDetalle = buscarCampo(['Equipo', 'Modelo', 'Marca y modelo', 'Equipo / Modelo']);
+  const eqDetalle = buscarCampo(['Equipo', 'Modelo', 'Marca y modelo', 'Equipo / Modelo'], true);
   const cpuDetalle = buscarCampo(['Procesador', 'CPU', 'Microprocesador']);
-  const placaDetalle = buscarCampo(['Placa base', 'Motherboard', 'Placa madre', 'Sistema', 'SO']);
+  const placaDetalle = buscarCampo(['Placa base', 'Tarjeta madre', 'Motherboard', 'Placa madre', 'Sistema', 'SO']);
   const ramDetalle = buscarCampo(['Memoria RAM', 'RAM', 'Memoria']);
   const almaDetalle = buscarCampo(['Almacenamiento', 'Disco', 'SSD', 'HDD']);
   const fuenteDetalle = buscarCampo(['Fuente de poder', 'Fuente', 'Cargador', 'Pantalla', 'Estado físico']);
@@ -1942,7 +1949,7 @@ function generarPDFTaller() {
   }
 
   // 2. Llenar campos de datos técnicos del equipo ahí mismo
-  const cpuPlacaTexto = [cpuDetalle, placaDetalle].filter(Boolean).join(' | ');
+  const cpuPlacaTexto = [placaDetalle, cpuDetalle].filter(Boolean).join(' | ');
   const ramAlmTexto = [ramDetalle, almaDetalle].filter(Boolean).join(' | ');
 
   setVal('datoProcesador', eqDetalle);
@@ -1981,6 +1988,7 @@ function generarPDFTaller() {
       ? `Formulario actualizado (${totalLlenados} dato(s) detectado(s) del texto de la IA).`
       : 'No se detectaron campos con formato "Etiqueta: valor". Revisa el texto pegado.'
   );
+}
 
 function leerCampoLEV(ids) {
   for (const id of ids) {
@@ -2197,31 +2205,6 @@ function cambiarTab(nombreTab) {
       seccion.classList.toggle('hidden', id !== nombreTab);
       seccion.style.display = (id === nombreTab) ? '' : 'none';
     }
-    const boton = document.querySelector(`.tab-btn[data-tab="${id}"]`);
-    if (boton) {
-      boton.classList.toggle('active', id === nombreTab);
-    }
-  });
-}
-function irACotizadorDesdeLEV() {
-  const d = obtenerDatosLEV();
-  const registros = JSON.parse(localStorage.getItem('escape_net_registros_v1') || '{}');
-  registros[d.folio] = d;
-  localStorage.setItem('escape_net_registros_v1', JSON.stringify(registros));
-  localStorage.setItem('escape_net_activo_folio', d.folio);
-
-  window.location.href = `index.html?folio=${encodeURIComponent(d.folio)}`;
-}   
-function cambiarTab(nombreTab) {
-  const tabs = ['expediente', 'whatsapp', 'ia', 'historial', 'tarifas'];
-
-  tabs.forEach((id) => {
-    const seccion = document.getElementById('tab-' + id);
-    if (seccion) {
-      seccion.classList.toggle('hidden', id !== nombreTab);
-      seccion.style.display = (id === nombreTab) ? '' : 'none';
-    }
-
     const boton = document.querySelector(`.tab-btn[data-tab="${id}"]`);
     if (boton) {
       boton.classList.toggle('active', id === nombreTab);
