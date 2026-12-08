@@ -318,7 +318,7 @@
       <button class="tab-btn active" data-tab="expediente" onclick="cambiarTab('expediente')">1. Expediente y Levantamiento</button>
       <button class="tab-btn" data-tab="whatsapp" onclick="cambiarTab('whatsapp')">2. Mensaje WhatsApp</button>
       <button class="tab-btn" data-tab="ia" onclick="cambiarTab('ia')">3. Ajustes</button>
-      <button class="tab-btn" data-tab="historial" onclick="cambiarTab('historial')">4. Historial y Métricas</button>
+      <button class="tab-btn" data-tab="historial" onclick="cambiarTab('historial')">4. Historial y Reportes</button>
     </div>
 
     <!-- TAB 1 -->
@@ -1359,6 +1359,91 @@ Detalle cierre/seguimiento: ${e.detalleCierre || "[Ninguno]"}`;
       window.open(`${ruta}?${params.toString()}`, "_blank");
     }
 
+    function detectarEnvioCotizacion(exp) {
+      const texto = [
+        exp.avisoEnviado || "",
+        exp.estadoPago || "",
+        exp.notasCobro || "",
+        exp.detalleCierre || "",
+        exp.observaciones || ""
+      ].join(" ").toLowerCase();
+
+      if (texto.includes("cotización enviada") || texto.includes("cotizacion enviada") || texto.includes("se envió cotización") || texto.includes("se envio cotizacion")) {
+        return "Sí";
+      }
+      if (exp.avisoEnviado === "Sí") {
+        return "Aviso enviado (confirmar cotización)";
+      }
+      return "No";
+    }
+
+    function obtenerFechaCierre(exp) {
+      const estado = (exp.estadoExpediente || "").toLowerCase();
+      const cierre = (exp.quienCierra || "").toLowerCase();
+      const cerrado =
+        estado.includes("cerrad") ||
+        estado.includes("concluid") ||
+        estado.includes("entregad") ||
+        estado.includes("cancelad") ||
+        estado.includes("rechazad") ||
+        estado.includes("no contratado") ||
+        estado.includes("no viable") ||
+        (cierre && !cierre.includes("aún abierto") && !cierre.includes("en proceso"));
+
+      if (!cerrado) return "Sin cierre (sigue abierto)";
+      if (exp.fechaCierre) return exp.fechaCierre;
+      const match = (exp.detalleCierre || "").match(/\d{4}-\d{2}-\d{2}|\d{1,2}\/\d{1,2}\/\d{2,4}/);
+      if (match) return match[0];
+      if (exp.actualizadoEn) return new Date(exp.actualizadoEn).toLocaleString("es-MX");
+      return "Cerrado (sin fecha anotada)";
+    }
+
+    function generarReporteLevantamiento(folio) {
+      const exp = expedientes.find(x => x.folio === folio);
+      if (!exp) return;
+
+      const fechaLevantamiento = exp.fechaVisita || exp.fechaContacto || (exp.actualizadoEn ? new Date(exp.actualizadoEn).toLocaleString("es-MX") : "No registrada");
+      const fechaCierre = obtenerFechaCierre(exp);
+      const cotizacionEnviada = detectarEnvioCotizacion(exp);
+
+      const textoReporte = [
+        "=== REPORTE DE LEVANTAMIENTO ===",
+        `Folio: ${exp.folio || "Sin folio"}`,
+        `Cliente: ${exp.clienteNombre || "Cliente sin nombre"}`,
+        `Fecha del levantamiento: ${fechaLevantamiento}`,
+        `Estatus: ${exp.estadoExpediente || "Sin estatus"} (${exp.quienCierra || "En proceso"})`,
+        `Fecha de cierre: ${fechaCierre}`,
+        `¿Se envió cotización?: ${cotizacionEnviada}`
+      ].join("\n");
+
+      let caja = document.getElementById("visorReporteHistorial");
+      if (!caja) {
+        const seccion = document.getElementById("tab-historial");
+        if (seccion) {
+          const tarjeta = document.createElement("div");
+          tarjeta.className = "card";
+          tarjeta.style.marginTop = "14px";
+          tarjeta.innerHTML = `
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:8px;">
+              <h3 style="margin:0;">Reporte generado</h3>
+              <button class="btn-outline btn-sm" onclick="copiarTexto('visorReporteHistorial')">Copiar reporte</button>
+            </div>
+            <pre id="visorReporteHistorial" class="mono-box" style="white-space:pre-wrap; margin:0;"></pre>
+          `;
+          seccion.appendChild(tarjeta);
+          caja = document.getElementById("visorReporteHistorial");
+        }
+      }
+
+      if (caja) {
+        caja.textContent = textoReporte;
+        caja.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      }
+
+      navigator.clipboard?.writeText(textoReporte);
+      toast(`Reporte de ${exp.folio} listo y copiado`);
+    }
+
     function renderHistorial() {
       const q = (document.getElementById("buscarExpediente")?.value || "").toLowerCase();
       const totalCobrado = expedientes.reduce((acc, x) => acc + Number(x.importeCobrado || 0), 0);
@@ -1382,17 +1467,21 @@ Detalle cierre/seguimiento: ${e.detalleCierre || "[Ninguno]"}`;
         return;
       }
 
-      cont.innerHTML = filtrados.map(x => `
-        <div class="expediente-item">
-          <div>
-            <strong>${x.folio}</strong> — ${x.clienteNombre || "Cliente sin nombre"}<br/>
-            <span style="font-size:0.84rem; color:var(--muted);">${x.tipoServicio} · ${x.estadoExpediente} · Cobrado: $${x.importeCobrado || 0}</span>
+      cont.innerHTML = filtrados.map(x => {
+        const fechaLev = x.fechaVisita || x.fechaContacto || (x.actualizadoEn ? new Date(x.actualizadoEn).toLocaleDateString("es-MX") : "Sin fecha");
+        return `
+          <div class="expediente-item">
+            <div>
+              <strong>${x.folio}</strong> — ${x.clienteNombre || "Cliente sin nombre"}<br/>
+              <span style="font-size:0.84rem; color:var(--muted);">Fecha: ${fechaLev} · ${x.tipoServicio} · ${x.estadoExpediente} · Cobrado: $${x.importeCobrado || 0}</span>
+            </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button class="btn-primary btn-sm" onclick="generarReporteLevantamiento('${x.folio}')">Generar reporte</button>
+              <button class="btn-outline btn-sm" onclick="cargarExpediente('${x.folio}')">Abrir / Continuar</button>
+            </div>
           </div>
-          <div style="display:flex; gap:8px;">
-            <button class="btn-outline btn-sm" onclick="cargarExpediente('${x.folio}')">Abrir / Continuar</button>
-          </div>
-        </div>
-      `).join("");
+        `;
+      }).join("");
     }
 
     function guardarTarifas() {
@@ -1454,18 +1543,13 @@ Detalle cierre/seguimiento: ${e.detalleCierre || "[Ninguno]"}`;
       document.getElementById("tarifaExtendida").value = tarifas.extendida;
       document.getElementById("tarifaPersonalizada").value = tarifas.personalizada;
 
-      (async function iniciarApp() {
-      if (typeof nubeConfigurada === "function" && nubeConfigurada() && typeof sincronizarNube === "function") {
-        try {
-          await sincronizarNube(true);
-        } catch (err) {
-          console.warn("Arranque offline o sin sync inicial:", err);
-        }
-      }
       nuevoExpediente();
-    })();nuevoExpediente();
       generarTextoWhatsApp();
       renderHistorial();
+
+      if (typeof nubeConfigurada === "function" && nubeConfigurada() && typeof sincronizarNube === "function") {
+        sincronizarNube().catch(err => console.warn("Sin sync inicial:", err));
+      }
     })();
     function copiarPromptIA() {
   const promptOculto = [
