@@ -314,12 +314,11 @@
   </header>
 
   <main>
-    <div class="tabs">
+   <div class="tabs">
       <button class="tab-btn active" data-tab="expediente" onclick="cambiarTab('expediente')">1. Expediente y Levantamiento</button>
       <button class="tab-btn" data-tab="whatsapp" onclick="cambiarTab('whatsapp')">2. Mensaje WhatsApp</button>
-      <button class="tab-btn" data-tab="ia" onclick="cambiarTab('ia')">3. Reporte IA y Cotizador</button>
+      <button class="tab-btn" data-tab="ia" onclick="cambiarTab('ia')">3. Ajustes</button>
       <button class="tab-btn" data-tab="historial" onclick="cambiarTab('historial')">4. Historial y Métricas</button>
-      <button class="tab-btn" data-tab="tarifas" onclick="cambiarTab('tarifas')">5. Tarifas por Zona</button>
     </div>
 
     <!-- TAB 1 -->
@@ -651,8 +650,8 @@
     <!-- TAB 3 -->
     <section id="tab-ia" class="hidden">
       <div class="card">
-        <h2>Conexión con Cotizador y Ajustes</h2>
-        <div class="grid-3">
+        <h2>Conexión con Cotizador</h2>
+        <div class="grid-2">
           <div>
             <label>Enlace de tu cotizador</label>
             <input type="text" id="rutaCotizador" value="https://eddietrujillom-stack.github.io/matrix-cotizador/escape_network/" />
@@ -661,72 +660,13 @@
             <label>Marca en folio de cotización</label>
             <input type="text" id="marcaLevantamiento" value="-LEV" />
           </div>
-          <div>
-            <label>Enfoque activo de referencia</label>
-            <select id="enfoqueIA" onchange="generarReporteIA()">
-              <option value="Diagnóstico, estado físico y detección de incompatibilidades">Diagnóstico físico y compatibilidades</option>
-              <option value="Comparativa de opciones por presupuesto">Comparativa de opciones y presupuesto</option>
-              <option value="Ficha técnica y acta de traslado a taller">Ficha técnica y acta de traslado</option>
-              <option value="Base para cotización (materiales, mano de obra y abono de $300)">Base cotización (Mat / MO / Abono)</option>
-              <option value="Mensaje WhatsApp: Confirmación de levantamiento al cliente">Confirmación de levantamiento al cliente</option>
-            </select>
-          </div>
         </div>
 
-        <label style="display:flex; align-items:center; gap:8px; font-weight:500; margin:6px 0 12px;">
-          <input type="checkbox" id="incluirObsConfirmacion" onchange="generarReporteIA()" style="width:auto; margin:0;" />
-          Incluir observaciones y detalles físicos / golpes en el mensaje de confirmación al cliente
-        </label>
-
-        <div style="display:flex; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
+        <div style="margin-top:12px;">
           <button class="btn-primary" onclick="abrirCotizadorConectado()">Abrir Cotizador (-LEV)</button>
-          <button class="btn-outline" onclick="generarReporteIA()">Generar resumen IA</button>
-          <button class="btn-outline" onclick="copiarTexto('salidaIA')">Copiar resumen</button>
-          <button class="btn-accent" onclick="enviarConfirmacionWhatsApp()">Enviar confirmación por WhatsApp</button>
-        </div>
-
-        <div class="mono-box" id="salidaIA" style="margin-bottom:16px;">Aquí puedes revisar o copiar el resumen generado si lo necesitas.</div>
-
-        <hr style="border:0; border-top:1px solid #262e3d; margin:14px 0;" />
-
-        <h3 style="margin-top:0;">Ajustes y respaldos</h3>
-        <div style="display:flex; flex-wrap:wrap; gap:10px;">
-          <button class="btn-outline" onclick="sincronizarNube()">Sincronizar nube</button>
-          <button class="btn-outline" onclick="exportarRespaldo()">Exportar JSON</button>
-          <button class="btn-outline" onclick="document.getElementById('importFile').click()">Importar JSON</button>
-        </div>
-      </div>
-    </section>
-
-    <!-- TAB 4 -->
-    <section id="tab-historial" class="hidden">
-      <div class="card">
-        <h2>Métricas de visitas</h2>
-        <div class="grid-3">
-          <div class="card" style="margin:0; background:var(--card-2);">
-            <div class="kpi-val" id="kpiTotal">0</div>
-            <div class="kpi-lbl">Expedientes registrados</div>
-          </div>
-          <div class="card" style="margin:0; background:var(--card-2);">
-            <div class="kpi-val" id="kpiCobrado">$0</div>
-            <div class="kpi-lbl">Total cobrado registrado</div>
-          </div>
-          <div class="card" style="margin:0; background:var(--card-2);">
-            <div class="kpi-val" id="kpiSinReparacion">0</div>
-            <div class="kpi-lbl">Cerrados sin reparación / no concretados</div>
-          </div>
         </div>
       </div>
 
-      <div class="card">
-        <h2>Expedientes guardados</h2>
-        <input type="text" id="buscarExpediente" placeholder="Buscar por folio, cliente o servicio..." oninput="renderHistorial()" />
-        <div id="listaExpedientes"></div>
-      </div>
-    </section>
-
-    <!-- TAB 5 -->
-    <section id="tab-tarifas" class="hidden">
       <div class="card">
         <h2>Catálogo editable de tarifas por zona (Mérida)</h2>
         <div class="grid-3">
@@ -743,9 +683,23 @@
             <input type="number" id="tarifaPersonalizada" value="450" step="10" />
           </div>
         </div>
-        <button class="btn-primary" onclick="guardarTarifas()">Guardar tarifas</button>
+        <div style="margin-top:10px;">
+          <button class="btn-primary" onclick="guardarTarifas()">Guardar tarifas</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Ajustes y respaldos</h2>
+        <div style="display:flex; flex-wrap:wrap; gap:10px;">
+          <button class="btn-outline" onclick="sincronizarNube()">Sincronizar nube</button>
+          <button class="btn-outline" onclick="exportarRespaldo()">Exportar JSON</button>
+          <button class="btn-outline" onclick="document.getElementById('importFile').click()">Importar JSON</button>
+        </div>
       </div>
     </section>
+
+    <!-- TAB 5 -->
+    
   </main>
 
   <div id="toast" class="toast hidden"></div>
@@ -907,12 +861,12 @@ function obtenerHeadersSupabase(incluirEscritura = false) {
 
     function cambiarTab(tab) {
       document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
-      ["expediente", "whatsapp", "ia", "historial", "tarifas"].forEach(t => {
-        document.getElementById("tab-" + t).classList.toggle("hidden", t !== tab);
+      ["expediente", "whatsapp", "ia", "historial"].forEach(t => {
+        const sec = document.getElementById("tab-" + t);
+        if (sec) sec.classList.toggle("hidden", t !== tab);
       });
-      if (tab === "whatsapp") generarTextoWhatsApp();
-      if (tab === "ia") generarReporteIA();
-      if (tab === "historial") renderHistorial();
+      if (tab === "whatsapp" && typeof generarTextoWhatsApp === "function") generarTextoWhatsApp();
+      if (tab === "historial" && typeof renderHistorial === "function") renderHistorial();
     }
 
     function siguienteFolio() {
@@ -963,7 +917,8 @@ function obtenerHeadersSupabase(incluirEscritura = false) {
       document.getElementById("quienCierra").value = "Aún abierto / En proceso";
       document.getElementById("motivoCierre").value = "En seguimiento";
       document.getElementById("detalleCierre").value = "";
-
+const fichaIAEl = document.getElementById("fichaIAInput");
+      if (fichaIAEl) fichaIAEl.value = "";
       fotosActuales = {};
       respuestasDinamicas = {};
       renderPreguntasServicio();
