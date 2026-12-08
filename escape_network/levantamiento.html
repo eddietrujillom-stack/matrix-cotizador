@@ -1897,7 +1897,23 @@ const limpiarFormato = (str) =>
       .replace(/`/g, '')
       .replace(/\s*\(Nota:.*$/i, '')
       .trim();
+const area = document.getElementById('fichaIAInput');
+  if (!area) return;
 
+  const texto = area.value.trim();
+  if (!texto) {
+    alert('Primero pega la ficha técnica que te entregó la IA.');
+    return;
+  }
+
+  const setVal = (id, valor) => {
+    const el = document.getElementById(id);
+    if (el && valor) {
+      el.value = valor;
+      el.dispatchEvent(new Event('change', { bubbles: true }));
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+  };
   const lineas = texto
     .split(/\r?\n/)
     .map((l) => l.replace(/^[\s•\-*]+/, '').replace(/\*/g, '').trim())
