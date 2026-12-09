@@ -123,39 +123,24 @@
         overflow-x: hidden !important;
       }
 
-     #print-area table {
-        table-layout: fixed !important;
-        width: 100% !important;
+    @media screen and (max-width: 639px) {
+      #print-area {
         max-width: 100% !important;
-        border-collapse: collapse !important;
+        overflow-x: hidden !important;
+      }
+
+      #print-area table {
+        width: 100% !important;
+        min-width: 0 !important;
+        max-width: 100% !important;
+        table-layout: fixed !important;
       }
 
       #print-area th,
       #print-area td {
-        word-wrap: break-word !important;
-        overflow-wrap: break-word !important;
-      }
-
-      .avoid-break {
-        page-break-inside: avoid !important;
-        break-inside: avoid !important;
-      }
-
-      @page {
-        size: A4 portrait;
-        margin: 10mm;
-      }
-    }
-
-    @media screen and (max-width: 639px) {
-      #print-area {
-        overflow-x: auto !important;
-        -webkit-overflow-scrolling: touch;
-      }
-
-      #print-area table {
-        min-width: 580px !important;
-        table-layout: auto !important;
+        padding-left: 4px !important;
+        padding-right: 4px !important;
+        font-size: 11px !important;
       }
     }
   </style>
