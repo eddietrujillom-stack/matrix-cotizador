@@ -1395,7 +1395,7 @@
               ${subLineasHTML}
             </td>
             <td class="py-2 px-1.5 text-center text-zinc-700 align-top">${p.cantidad}</td>
-            <td class="py-2 px-1.5 text-center text-zinc-700 align-top">${escaparHTML(p.unidad)}</td>
+           <td class="hidden sm:table-cell py-2 px-1.5 text-center text-zinc-700 align-top">${escaparHTML(p.unidad)}</td>
             <td class="py-2 px-2 text-right text-zinc-700 align-top">${formatearMoneda(p.precio)}</td>
             <td class="py-2 px-2 text-right font-semibold text-zinc-900 align-top">${formatearMoneda(importe)}</td>
           </tr>
@@ -1475,13 +1475,13 @@ document.getElementById('print-area').innerHTML = `
           </div>
         </div>
 
-        <div class="mt-4">
+       <div class="mt-4">
           <table class="w-full border-collapse">
             <colgroup>
               <col style="width: 6%;">
               <col style="width: 44%;">
               <col style="width: 10%;">
-              <col style="width: 10%;">
+              <col class="hidden sm:table-column" style="width: 10%;">
               <col style="width: 15%;">
               <col style="width: 15%;">
             </colgroup>
@@ -1490,7 +1490,7 @@ document.getElementById('print-area').innerHTML = `
                 <th class="py-2 px-1.5 text-center rounded-tl-md">#</th>
                 <th class="py-2 px-2 text-left">Descripción</th>
                 <th class="py-2 px-1.5 text-center">Cant.</th>
-                <th class="py-2 px-1.5 text-center">Unid.</th>
+                <th class="hidden sm:table-cell py-2 px-1.5 text-center">Unid.</th>
                 <th class="py-2 px-2 text-right">P. Unit.</th>
                 <th class="py-2 px-2 text-right rounded-tr-md">Importe</th>
               </tr>
@@ -1511,7 +1511,6 @@ document.getElementById('print-area').innerHTML = `
             ` : ''}
             ${bloqueBancoHTML}
           </div>
-
           <div class="col-span-5 bg-zinc-50 border border-zinc-300 rounded-lg p-3 text-xs space-y-1.5">
             <div class="flex justify-between text-zinc-700">
               <span>Subtotal:</span>
