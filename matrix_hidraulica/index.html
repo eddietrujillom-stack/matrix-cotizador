@@ -1375,12 +1375,23 @@
       const calc = cot.totales;
       const nombreNegocio = obtenerNombreNegocio();
 
-      const filasHTML = cot.partidas.map((p, index) => {
+     const filasHTML = cot.partidas.map((p, index) => {
         const importe = (Number(p.cantidad) || 0) * (Number(p.precio) || 0);
+        const lineasDesc = String(p.descripcion || '').split(/\r?\n/);
+        const tituloLinea = escaparHTML(lineasDesc[0] || '');
+        const subLineasHTML = lineasDesc.slice(1).map(linea => {
+          const limpia = linea.trim();
+          if (!limpia) return '<div class="h-1.5"></div>';
+          return `<div class="pl-3 text-[11px] text-zinc-600 leading-snug">${escaparHTML(linea)}</div>`;
+        }).join('');
+
         return `
-          <tr class="border-b border-zinc-200 text-xs">
+          <tr class="border-b border-zinc-200 text-xs avoid-break">
             <td class="py-2 px-1.5 text-center text-zinc-500 align-top">${index + 1}</td>
-            <td class="py-2 px-2 text-zinc-900 align-top">${escaparHTML(p.descripcion).replace(/\n/g, '<br>')}</td>
+            <td class="py-2 px-2 text-zinc-900 align-top">
+              <div class="font-medium text-zinc-900">${tituloLinea}</div>
+              ${subLineasHTML}
+            </td>
             <td class="py-2 px-1.5 text-center text-zinc-700 align-top">${p.cantidad}</td>
             <td class="py-2 px-1.5 text-center text-zinc-700 align-top">${escaparHTML(p.unidad)}</td>
             <td class="py-2 px-2 text-right text-zinc-700 align-top">${formatearMoneda(p.precio)}</td>
