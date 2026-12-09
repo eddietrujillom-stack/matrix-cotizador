@@ -959,7 +959,30 @@
       renderPartidas();
     }
 
-    function renderPartidas() {
+  function ajustarAlturaTextarea(el) {
+      if (!el) return;
+      el.style.height = 'auto';
+      el.style.height = Math.max(58, el.scrollHeight) + 'px';
+  }
+
+  function insertarSubRenglonPartida(idx, conVinetas = false) {
+      const ta = document.getElementById(`desc-partida-${idx}`);
+      if (!ta || !partidasActuales[idx]) return;
+
+      const inicio = ta.selectionStart ?? ta.value.length;
+      const fin = ta.selectionEnd ?? ta.value.length;
+      const insercion = conVinetas ? '\n• ' : '\n';
+
+      ta.value = ta.value.slice(0, inicio) + insercion + ta.value.slice(fin);
+      partidasActuales[idx].descripcion = ta.value;
+
+      const nuevaPos = inicio + insercion.length;
+      ta.focus();
+      ta.setSelectionRange(nuevaPos, nuevaPos);
+      ajustarAlturaTextarea(ta);
+  }
+
+  function renderPartidas() {
       const contenedor = document.getElementById('lista-partidas');
       const vacio = document.getElementById('partidas-vacio');
 
@@ -982,8 +1005,16 @@
           <div class="p-3 rounded-xl border border-zinc-200 bg-zinc-50/70 space-y-2.5">
             <div class="flex items-start justify-between gap-2 relative">
               <span class="text-xs font-extrabold text-zinc-400 pt-1">#${idx + 1}</span>
-              <div class="flex-1 relative">
-                <textarea rows="2" onfocus="mostrarSugerenciasPartida(${idx}, this.value)" oninput="actualizarPartida(${idx}, 'descripcion', this.value); mostrarSugerenciasPartida(${idx}, this.value)" onblur="ocultarSugerenciasPartidaConRetraso(${idx})" placeholder="Descripción del concepto (escribe para buscar en catálogo)..." class="w-full rounded-lg border border-zinc-300 bg-white px-2.5 py-1.5 text-sm focus:outline-none focus:border-[#D32F2F]">${escaparHTML(item.descripcion)}</textarea>
+              <div class="flex-1 relative space-y-1.5">
+                <textarea id="desc-partida-${idx}" rows="2" onfocus="mostrarSugerenciasPartida(${idx}, this.value); ajustarAlturaTextarea(this)" oninput="actualizarPartida(${idx}, 'descripcion', this.value); mostrarSugerenciasPartida(${idx}, this.value); ajustarAlturaTextarea(this)" onblur="ocultarSugerenciasPartidaConRetraso(${idx})" placeholder="Concepto principal y renglones incluidos (Enter para bajar de línea)..." class="w-full rounded-lg border border-zinc-300 bg-white px-2.5 py-1.5 text-sm leading-snug focus:outline-none focus:border-[#D32F2F] resize-none overflow-hidden">${escaparHTML(item.descripcion)}</textarea>
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <button type="button" onclick="insertarSubRenglonPartida(${idx}, false)" class="text-[11px] font-semibold px-2 py-1 rounded-md bg-white hover:bg-zinc-100 text-zinc-700 border border-zinc-300">
+                    ↵ Siguiente renglón
+                  </button>
+                  <button type="button" onclick="insertarSubRenglonPartida(${idx}, true)" class="text-[11px] font-semibold px-2 py-1 rounded-md bg-white hover:bg-zinc-100 text-zinc-700 border border-zinc-300">
+                    • Sub-renglón con viñeta
+                  </button>
+                </div>
                 <div id="sugerencias-partida-${idx}" class="hidden absolute left-0 right-0 top-full mt-1 bg-white border border-zinc-300 rounded-xl shadow-2xl z-50 max-h-52 overflow-y-auto divide-y divide-zinc-100"></div>
               </div>
               <button type="button" onclick="eliminarPartida(${idx})" title="Eliminar partida" class="p-2 text-zinc-400 hover:text-red-600 rounded-lg hover:bg-red-50">
@@ -1015,6 +1046,10 @@
           </div>
         `;
       }).join('');
+
+      partidasActuales.forEach((_, idx) => {
+        ajustarAlturaTextarea(document.getElementById(`desc-partida-${idx}`));
+      });
 
       recalcularTotales();
     }
