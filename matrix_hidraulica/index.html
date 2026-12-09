@@ -1509,9 +1509,9 @@ document.getElementById('print-area').innerHTML = `
                 <div class="whitespace-pre-line text-zinc-600 leading-snug">${escaparHTML(cot.notas)}</div>
               </div>
             ` : ''}
-            ${bloqueBancoHTML}
+          ${bloqueBancoHTML}
           </div>
-          <div class="col-span-5 bg-zinc-50 border border-zinc-300 rounded-lg p-3 text-xs space-y-1.5">
+          <div class="col-span-5 pt-1 text-xs space-y-1.5 self-start">
             <div class="flex justify-between text-zinc-700">
               <span>Subtotal:</span>
               <span class="font-semibold">${formatearMoneda(calc.subtotal)}</span>
@@ -1548,7 +1548,6 @@ document.getElementById('print-area').innerHTML = `
 
       document.getElementById('preview-modal').classList.remove('hidden');
     }
-
     function cerrarVistaPreviaPDF() {
       document.getElementById('preview-modal').classList.add('hidden');
     }
