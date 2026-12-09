@@ -1912,6 +1912,47 @@
       `).join('');
     }
 
+   function insertarSubRenglonCatalogo(conVinetas = false) {
+      const ta = document.getElementById('prod-nombre');
+      if (!ta) return;
+
+      const inicio = ta.selectionStart ?? ta.value.length;
+      const fin = ta.selectionEnd ?? ta.value.length;
+      const insercion = conVinetas ? '\n• ' : '\n';
+
+      ta.value = ta.value.slice(0, inicio) + insercion + ta.value.slice(fin);
+      const nuevaPos = inicio + insercion.length;
+      ta.focus();
+      ta.setSelectionRange(nuevaPos, nuevaPos);
+      if (typeof ajustarAlturaTextarea === 'function') ajustarAlturaTextarea(ta);
+    }
+
+    function guardarPartidaEnCatalogo(idx) {
+      const item = partidasActuales[idx];
+      if (!item) return;
+
+      const nombre = String(item.descripcion || '').trim();
+      if (!nombre) {
+        mostrarToast('Escribe primero la descripción de la partida.', 'error');
+        return;
+      }
+
+      const unidad = item.unidad || 'Pza';
+      const precio = Number(item.precio) || 0;
+
+      appState.catalogo.unshift({
+        id: 'cat-' + Date.now(),
+        nombre,
+        categoria: 'General',
+        unidad,
+        precio
+      });
+
+      guardarEstadoLocal();
+      renderCatalogoTab();
+      mostrarToast('Partida guardada en el Catálogo');
+    }
+
     function renderCatalogoTab() {
       const lista = document.getElementById('lista-catalogo-tab');
       const q = (document.getElementById('buscar-catalogo-tab')?.value || '').toLowerCase().trim();
@@ -1925,11 +1966,11 @@
       }
 
       lista.innerHTML = items.map(p => `
-        <div class="p-3 rounded-xl border border-zinc-200 bg-zinc-50 flex items-center justify-between gap-2">
+        <div class="p-3 rounded-xl border border-zinc-200 bg-zinc-50 flex items-start justify-between gap-2">
           <div class="min-w-0">
             <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-zinc-200 text-zinc-700">${escaparHTML(p.categoria || 'General')}</span>
-            <p class="text-sm font-semibold text-zinc-900 mt-1">${escaparHTML(p.nombre)}</p>
-            <p class="text-xs text-zinc-500">Unidad: ${escaparHTML(p.unidad)} • Precio base: <strong class="text-zinc-900">${formatearMoneda(p.precio)}</strong></p>
+            <p class="text-sm font-semibold text-zinc-900 mt-1 leading-snug">${escaparHTML(p.nombre).replace(/\n/g, '<br>')}</p>
+            <p class="text-xs text-zinc-500 mt-1">Unidad: ${escaparHTML(p.unidad)} • Precio base: <strong class="text-zinc-900">${formatearMoneda(p.precio)}</strong></p>
           </div>
           <div class="flex items-center gap-1 shrink-0">
             <button type="button" onclick="abrirModalProductoCatalogo('${p.id}')" class="p-2 rounded-lg text-zinc-600 hover:bg-zinc-200">
@@ -1949,7 +1990,15 @@
         <div class="space-y-3">
           <div>
             <label class="block text-xs font-semibold text-zinc-600 mb-1">Descripción del Producto / Servicio *</label>
-            <input type="text" id="prod-nombre" value="${escaparHTML(prod?.nombre || '')}" class="w-full rounded-xl border border-zinc-300 px-3 py-2 text-sm" placeholder="Nombre o descripción" />
+            <textarea id="prod-nombre" rows="3" oninput="if (typeof ajustarAlturaTextarea === 'function') ajustarAlturaTextarea(this)" class="w-full rounded-xl border border-zinc-300 px-3 py-2 text-sm leading-snug resize-none overflow-hidden" placeholder="Concepto principal y renglones incluidos...">${escaparHTML(prod?.nombre || '')}</textarea>
+            <div class="flex flex-wrap items-center gap-1.5 mt-1.5">
+              <button type="button" onclick="insertarSubRenglonCatalogo(false)" class="text-[11px] font-semibold px-2 py-1 rounded-md bg-zinc-50 hover:bg-zinc-100 text-zinc-700 border border-zinc-300">
+                ↵ Siguiente renglón
+              </button>
+              <button type="button" onclick="insertarSubRenglonCatalogo(true)" class="text-[11px] font-semibold px-2 py-1 rounded-md bg-zinc-50 hover:bg-zinc-100 text-zinc-700 border border-zinc-300">
+                • Sub-renglón con viñeta
+              </button>
+            </div>
           </div>
           <div class="grid grid-cols-2 gap-3">
             <div>
@@ -1975,6 +2024,11 @@
         </div>
       `;
       abrirModal(prod ? 'Editar Concepto' : 'Nuevo Concepto en Catálogo', html);
+      setTimeout(() => {
+        if (typeof ajustarAlturaTextarea === 'function') {
+          ajustarAlturaTextarea(document.getElementById('prod-nombre'));
+        }
+      }, 30);
     }
 
     function guardarProductoCatalogo(id) {
