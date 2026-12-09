@@ -1403,15 +1403,15 @@
       }).join('');
 
       const mostrarBanco = cot.incluirBanco && tieneDatosBancariosConfigurados();
-      const bloqueBancoHTML = mostrarBanco ? `
-        <div class="avoid-break mt-4 p-3 rounded-lg border border-zinc-300 bg-zinc-50 text-[11px] leading-relaxed">
-          <p class="font-extrabold text-zinc-900 uppercase tracking-wide mb-1 text-xs border-b border-zinc-200 pb-1">
+     const bloqueBancoHTML = mostrarBanco ? `
+        <div class="avoid-break mt-3 pt-2 border-t border-zinc-200 text-[11px] leading-snug space-y-0.5">
+          <p class="font-bold text-zinc-900 uppercase text-[10px] tracking-wider mb-1">
             Datos Bancarios para Transferencia / Depósito
           </p>
-          <div class="grid grid-cols-2 gap-x-4 gap-y-0.5 text-zinc-700">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-0.5 text-zinc-700">
             ${cfg.banco ? `<div><strong>Banco:</strong> ${escaparHTML(cfg.banco)}</div>` : ''}
             ${cfg.sucursal ? `<div><strong>Sucursal:</strong> ${escaparHTML(cfg.sucursal)}</div>` : ''}
-            ${cfg.titular ? `<div class="col-span-2"><strong>Titular:</strong> ${escaparHTML(cfg.titular)}</div>` : ''}
+            ${cfg.titular ? `<div class="sm:col-span-2"><strong>Titular:</strong> ${escaparHTML(cfg.titular)}</div>` : ''}
             ${cfg.cuenta ? `<div><strong>Cuenta:</strong> ${escaparHTML(cfg.cuenta)}</div>` : ''}
             ${cfg.clabe ? `<div><strong>CLABE / Ref.:</strong> ${escaparHTML(cfg.clabe)}</div>` : ''}
           </div>
