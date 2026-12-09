@@ -1618,100 +1618,193 @@ document.getElementById('print-area').innerHTML = `
         }
       }
 
+     // Recuadro oscuro superior derecho para Folio, Fecha y Vigencia
+      doc.setFillColor(18, 18, 20);
+      doc.roundedRect(390, 36, 180, 56, 6, 6, 'F');
+      doc.setTextColor(220, 220, 220);
       doc.setFont('helvetica', 'bold');
-      doc.setFontSize(10);
-      doc.text(`Folio: ${cot.folio}`, 570, y, { align: 'right' });
+      doc.setFontSize(7.5);
+      doc.text('COTIZACIÓN', 560, 48, { align: 'right' });
+      doc.setTextColor(255, 82, 82);
+      doc.setFontSize(10.5);
+      doc.text(`${cot.folio || ''}`, 560, 60, { align: 'right' });
+      doc.setTextColor(210, 210, 210);
       doc.setFont('helvetica', 'normal');
-      doc.setFontSize(9);
-      doc.text(`Fecha: ${cot.fecha}`, 570, y + 13, { align: 'right' });
-      doc.text(`Vigencia: ${cot.vigencia}`, 570, y + 26, { align: 'right' });
+      doc.setFontSize(8);
+      doc.text(`Fecha: ${cot.fecha || ''}`, 560, 71, { align: 'right' });
+      doc.text(`Vigencia: ${cot.vigencia || ''}`, 560, 82, { align: 'right' });
 
-      y += 42;
+      doc.setTextColor(24, 24, 27);
+      y = 98;
       doc.setDrawColor(211, 47, 47);
       doc.setLineWidth(1.5);
       doc.line(marginX, y, 570, y);
 
-      y += 18;
-      doc.setFont('helvetica', 'bold');
-      doc.setFontSize(10);
-      doc.text(`Cliente: ${cot.cliente.empresa || 'Cliente General'}`, marginX, y);
-      y += 13;
-      doc.setFont('helvetica', 'normal');
-      doc.setFontSize(9);
-      if (cot.cliente.contacto) { doc.text(`Atención: ${cot.cliente.contacto}`, marginX, y); y += 12; }
-      if (cot.cliente.telefono) { doc.text(`Tel/WA: ${cot.cliente.telefono}`, marginX, y); y += 12; }
-      if (cot.cliente.direccion) { doc.text(`Ubicación: ${cot.cliente.direccion}`, marginX, y); y += 12; }
-
-      y += 10;
-      doc.setFont('helvetica', 'bold');
-      doc.text('Descripción', marginX, y);
-      doc.text('Cant.', 380, y, { align: 'right' });
-      doc.text('P. Unit.', 470, y, { align: 'right' });
-      doc.text('Importe', 570, y, { align: 'right' });
-      y += 6;
-      doc.setDrawColor(180);
-      doc.setLineWidth(0.8);
-      doc.line(marginX, y, 570, y);
+      // Bloque PREPARADO PARA / Cliente
       y += 14;
+      doc.setFillColor(248, 248, 250);
+      doc.setDrawColor(228, 228, 231);
+      doc.setLineWidth(0.6);
+      const cliLineas = [
+        cot.cliente?.empresa ? `Cliente: ${cot.cliente.empresa}` : 'Cliente: Cliente General',
+        cot.cliente?.contacto ? `Atención: ${cot.cliente.contacto}` : '',
+        cot.cliente?.telefono ? `Tel/WA: ${cot.cliente.telefono}` : '',
+        cot.cliente?.direccion ? `Ubicación: ${cot.cliente.direccion}` : ''
+      ].filter(Boolean);
+      const cajaAlto = 18 + cliLineas.length * 11;
+      doc.roundedRect(marginX, y, 528, cajaAlto, 5, 5, 'FD');
 
+      let cy = y + 12;
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(7.5);
+      doc.setTextColor(113, 113, 122);
+      doc.text('PREPARADO PARA', marginX + 10, cy);
+      cy += 12;
+      doc.setTextColor(24, 24, 27);
+      doc.setFontSize(9.5);
+      doc.text(cliLineas[0], marginX + 10, cy);
       doc.setFont('helvetica', 'normal');
+      doc.setFontSize(8.5);
+      doc.setTextColor(63, 63, 70);
+      for (let idx = 1; idx < cliLineas.length; idx++) {
+        cy += 11;
+        doc.text(cliLineas[idx], marginX + 10, cy);
+      }
+
+      // Encabezado oscuro de tabla
+      y += cajaAlto + 14;
+      doc.setFillColor(18, 18, 20);
+      doc.roundedRect(marginX, y, 528, 20, 4, 4, 'F');
+      doc.setTextColor(255, 255, 255);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(8);
+      doc.text('#', marginX + 10, y + 13);
+      doc.text('DESCRIPCIÓN', marginX + 28, y + 13);
+      doc.text('CANT.', 370, y + 13, { align: 'right' });
+      doc.text('UNID.', 415, y + 13, { align: 'right' });
+      doc.text('P. UNIT.', 490, y + 13, { align: 'right' });
+      doc.text('IMPORTE', 562, y + 13, { align: 'right' });
+
+      y += 32;
+      doc.setTextColor(39, 39, 42);
       cot.partidas.forEach((p, i) => {
-        if (y > 680) { doc.addPage(); y = 48; }
+        if (y > 670) { doc.addPage(); y = 48; }
         const imp = (Number(p.cantidad) || 0) * (Number(p.precio) || 0);
-        const desc = `${i + 1}. ${p.descripcion || 'Concepto'}`;
-        const lines = doc.splitTextToSize(desc, 315);
-        doc.text(lines, marginX, y);
-        doc.text(`${p.cantidad} ${p.unidad}`, 380, y, { align: 'right' });
-        doc.text(formatearMoneda(p.precio), 470, y, { align: 'right' });
-        doc.text(formatearMoneda(imp), 570, y, { align: 'right' });
-        y += Math.max(16, lines.length * 12);
+        const desc = `${p.descripcion || 'Concepto'}`;
+        const lines = doc.splitTextToSize(desc, 290);
+
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(8.5);
+        doc.text(String(i + 1), marginX + 10, y);
+        doc.text(lines, marginX + 28, y);
+        doc.text(String(p.cantidad ?? ''), 370, y, { align: 'right' });
+        doc.text(String(p.unidad ?? ''), 415, y, { align: 'right' });
+        doc.text(formatearMoneda(p.precio), 490, y, { align: 'right' });
+        doc.setFont('helvetica', 'bold');
+        doc.text(formatearMoneda(imp), 562, y, { align: 'right' });
+
+        const altoFila = Math.max(18, lines.length * 11 + 6);
+        y += altoFila;
+        doc.setDrawColor(228, 228, 231);
+        doc.setLineWidth(0.5);
+        doc.line(marginX, y - 4, 570, y - 4);
+        y += 6;
       });
 
-      y += 8;
-      doc.line(360, y, 570, y);
-      y += 14;
-      doc.text('Subtotal:', 450, y, { align: 'right' });
-      doc.text(formatearMoneda(calc.subtotal), 570, y, { align: 'right' });
+      // Totales alineados a la derecha sin recuadro pesado
+      y += 6;
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(9);
+      doc.setTextColor(63, 63, 70);
+      doc.text('Subtotal:', 465, y, { align: 'right' });
+      doc.setFont('helvetica', 'bold');
+      doc.text(formatearMoneda(calc.subtotal), 562, y, { align: 'right' });
       y += 14;
 
       if (calc.incluirIva) {
-        doc.text('IVA (16%):', 450, y, { align: 'right' });
-        doc.text(formatearMoneda(calc.iva), 570, y, { align: 'right' });
+        doc.setFont('helvetica', 'normal');
+        doc.text('IVA (16%):', 465, y, { align: 'right' });
+        doc.setFont('helvetica', 'bold');
+        doc.text(formatearMoneda(calc.iva), 562, y, { align: 'right' });
         y += 14;
       }
 
+      doc.setDrawColor(24, 24, 27);
+      doc.setLineWidth(1.2);
+      doc.line(395, y - 3, 562, y - 3);
+      y += 10;
       doc.setFont('helvetica', 'bold');
-      doc.setFontSize(11);
-      doc.text('TOTAL:', 450, y, { align: 'right' });
-      doc.text(formatearMoneda(calc.total), 570, y, { align: 'right' });
+      doc.setFontSize(10.5);
+      doc.setTextColor(24, 24, 27);
+      doc.text('TOTAL:', 465, y, { align: 'right' });
+      doc.setTextColor(211, 47, 47);
+      doc.text(formatearMoneda(calc.total), 562, y, { align: 'right' });
       y += 16;
 
+      doc.setTextColor(63, 63, 70);
       doc.setFont('helvetica', 'normal');
-      doc.setFontSize(9);
+      doc.setFontSize(8.5);
       if (calc.incluirAnticipo) {
-        doc.text(`Anticipo (${calc.pctAnticipo}%): ${formatearMoneda(calc.montoAnticipo)}`, 570, y, { align: 'right' });
-        y += 13;
-        doc.text(`Saldo restante: ${formatearMoneda(calc.saldoRestante)}`, 570, y, { align: 'right' });
+        doc.text(`Anticipo (${calc.pctAnticipo}%): ${formatearMoneda(calc.montoAnticipo)}`, 562, y, { align: 'right' });
+        y += 12;
+        doc.text(`Saldo restante: ${formatearMoneda(calc.saldoRestante)}`, 562, y, { align: 'right' });
         y += 16;
       }
 
+      // Condiciones comerciales y datos bancarios limpios
       if (cot.notas && cot.notas.trim()) {
-        const notaLines = doc.splitTextToSize(`Notas: ${cot.notas.trim()}`, 528);
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(8);
+        doc.setTextColor(24, 24, 27);
+        doc.text('CONDICIONES COMERCIALES:', marginX, y);
+        y += 11;
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(8.5);
+        doc.setTextColor(82, 82, 91);
+        const notaLines = doc.splitTextToSize(cot.notas.trim(), 528);
         doc.text(notaLines, marginX, y);
-        y += notaLines.length * 12 + 10;
+        y += notaLines.length * 11 + 10;
       }
 
       if (cot.incluirBanco && tieneDatosBancariosConfigurados()) {
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(8);
+        doc.setTextColor(24, 24, 27);
+        doc.text('DATOS BANCARIOS PARA TRANSFERENCIA / DEPÓSITO:', marginX, y);
+        y += 11;
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(8.5);
+        doc.setTextColor(82, 82, 91);
         const bancoPartes = [
           cfg.banco ? `Banco: ${cfg.banco}` : '',
+          cfg.sucursal ? `Sucursal: ${cfg.sucursal}` : '',
           cfg.titular ? `Titular: ${cfg.titular}` : '',
           cfg.cuenta ? `Cuenta: ${cfg.cuenta}` : '',
-          cfg.clabe ? `CLABE/Ref: ${cfg.clabe}` : '',
-          cfg.sucursal ? `Sucursal: ${cfg.sucursal}` : ''
-        ].filter(Boolean).join(' | ');
-        const bankLines = doc.splitTextToSize(`Datos bancarios: ${bancoPartes}`, 528);
+          cfg.clabe ? `CLABE / Ref.: ${cfg.clabe}` : ''
+        ].filter(Boolean).join('   |   ');
+        const bankLines = doc.splitTextToSize(bancoPartes, 528);
         doc.text(bankLines, marginX, y);
+        y += bankLines.length * 11 + 14;
       }
+
+      // Cierre y firma
+      if (y > 685) { doc.addPage(); y = 60; }
+      y = Math.max(y + 12, 680);
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(8.5);
+      doc.setTextColor(113, 113, 122);
+      doc.text('Quedamos a sus órdenes para cualquier aclaración o pedido.', marginX, y);
+
+      doc.setDrawColor(161, 161, 170);
+      doc.setLineWidth(0.7);
+      doc.line(390, y - 4, 565, y - 4);
+      doc.setFont('helvetica', 'bold');
+      doc.setTextColor(39, 39, 42);
+      doc.text(String(appState.settings?.firmaNombre || nombreNegocio || ''), 477.5, y + 8, { align: 'center' });
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(7.5);
+      doc.setTextColor(113, 113, 122);
+      doc.text(String(appState.settings?.firmaCargo || ''), 477.5, y + 18, { align: 'center' });
 
       const blob = doc.output('blob');
       return new File([blob], filename, { type: 'application/pdf' });
