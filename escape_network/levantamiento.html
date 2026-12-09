@@ -458,13 +458,11 @@
     </div>
   </div>
 
-  <div style="margin-bottom:10px;">
+<div style="margin-bottom:10px;">
     <small style="display:block; font-weight:700; color:var(--muted); margin-bottom:6px;">
       2. Mensajes listos para el cliente
     </small>
     <div style="display:flex; gap:6px; flex-wrap:wrap;">
-      <button type="button" class="btn-sm" onclick="accionFlujo('msg_visita', this)">Confirmación de levantamiento</button>
-      <button type="button" class="btn-sm" onclick="accionFlujo('msg_traslado', this)">Traslado a taller</button>
       <button type="button" class="btn-sm" onclick="accionFlujo('msg_retorno', this)">Retorno y entrega</button>
     </div>
   </div>
@@ -2184,9 +2182,7 @@ function accionFlujo(tipo, botonEl) {
     ].join('\n'),
 
     msg_retorno: [
-      `Hola ${nombre}, te aviso que tu equipo (${d.equipo.equipoSerie}, folio ${d.folio}) ya está listo para retorno / entrega.`,
-      `Resumen de cierre: ${d.equipo.observaciones}.`,
-      'Cualquier duda o seguimiento posterior, aquí seguimos.'
+      'Te agradecemos mucho la confianza depositada en nosotros para atender este servicio. Esperamos volver a servirte pronto si llegas a requerir algún apoyo o solución adicional. En Escape Network primero entendemos. Después solucionamos.'
     ].join('\n')
   };
 
